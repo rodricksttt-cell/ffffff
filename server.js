@@ -1114,10 +1114,10 @@ io.on('connection', (socket) => {
 });
 
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`âœ“ Servidor iniciado en http://localhost:${PORT}`);
-  console.log(`âœ“ Login Steam: http://localhost:${PORT}/auth/steam`);
-  console.log(`âœ“ Panel Admin: http://localhost:${PORT}/pages/admin.html`);
-  console.log(`âœ“ Recargas: http://localhost:${PORT}/pages/recargas.html`);
+  console.log(`✓ Servidor iniciado en http://localhost:${PORT}`);
+  console.log(`✓ Login Steam: http://localhost:${PORT}/auth/steam`);
+  console.log(`✓ Panel Admin: http://localhost:${PORT}/pages/admin.html`);
+  console.log(`✓ Recargas: http://localhost:${PORT}/pages/recargas.html`);
 });
