@@ -1,3 +1,8 @@
 node_modules/
 *.log
 .DS_Store
+.env
+.vscode/
+*.md
+*.db
+package-lock.json
