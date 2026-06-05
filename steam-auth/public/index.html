@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Steam Auth Demo</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#0b0f13;color:#e6eef2;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .card{background:#071118;padding:28px;border-radius:12px;width:420px;box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;background:#06bcdc;color:#071217;font-weight:700;border:none;cursor:pointer;text-decoration:none}
+    .muted{color:#9aa4b2;font-size:14px}
+    .user{margin-top:18px;padding:12px;background:#061219;border-radius:8px}
+    a.btn{color:#071217}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>FEKA - Iniciar sesión</h2>
+    <p class="muted">Conecta tu cuenta de Steam para continuar.</p>
+
+    <div style="margin-top:16px">
+      <a class="btn" href="/auth/steam">Iniciar sesión con Steam</a>
+      <a class="btn" href="/logout" style="margin-left:8px;background:#2f2f2f;color:#fff">Cerrar sesión</a>
+    </div>
+
+    <div id="user" class="user" style="display:none">
+      <div><strong>Nombre:</strong> <span id="displayName"></span></div>
+      <div style="margin-top:6px"><strong>SteamID:</strong> <span id="steamID"></span></div>
+    </div>
+  </div>
+
+<script>
+async function loadUser(){
+  try{
+    const res = await fetch('/api/user');
+    const user = await res.json();
+    if(user){
+      document.getElementById('displayName').textContent = user.displayName || '—';
+      document.getElementById('steamID').textContent = user.steamID || '—';
+      document.getElementById('user').style.display = 'block';
+    } else {
+      document.getElementById('user').style.display = 'none';
+    }
+  }catch(e){console.error(e)}
+}
+loadUser();
+</script>
+</body>
+</html>

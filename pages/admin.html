@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PANEL Admin — FEKA-SALAS</title>
+  <style>
+    /* ============================================
+       PANEL ADMIN - TEMA NEGRO VOLCÁNICO + ROJO MAGMA
+       ============================================ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg-primary: #0A0A0A;
+      --bg-secondary: #111111;
+      --bg-tertiary: #1A1A1A;
+      --border-color: #B30000;
+      --border-dark: rgba(255,45,0,0.35);
+      --text-primary: #FFFFFF;
+      --text-secondary: #BDBDBD;
+      --text-muted: #888888;
+      --accent: #FF2D00;
+      --accent-hover: #FF4500;
+      --success: #FF2D00;
+      --success-bg: rgba(255,45,0,0.12);
+      --danger: #FF4500;
+      --danger-bg: rgba(255,45,0,0.15);
+      --warning: #FF2D00;
+      --warning-bg: rgba(255,45,0,0.12);
+      --info: #FF2D00;
+      --info-bg: rgba(255,45,0,0.12);
+    }
+    
+    body { 
+      background-color: #0A0A0A;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(255,45,0,0.45) 0%, transparent 28%),
+        radial-gradient(circle at 75% 70%, rgba(255,69,0,0.42) 0%, transparent 30%),
+        radial-gradient(circle at 50% 90%, rgba(179,0,0,0.38) 0%, transparent 32%),
+        radial-gradient(circle at 85% 20%, rgba(255,45,0,0.32) 0%, transparent 26%),
+        radial-gradient(circle at 25% 75%, rgba(200,40,0,0.35) 0%, transparent 34%),
+        radial-gradient(circle at 60% 40%, rgba(255,69,0,0.28) 0%, transparent 40%);
+      color: var(--text-primary); 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    .admin-container { display: flex; height: 100vh; }
+    
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-primary);
+      border-right: 2px solid var(--border-color);
+      padding: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .sidebar-title { 
+      font-size: 1.1rem; 
+      font-weight: 700; 
+      color: var(--text-primary);
+      padding: 1.25rem 1.5rem;
+      border-bottom: 2px solid var(--border-color);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, rgba(255,45,0,0.08), transparent);
+    }
+    
+    .sidebar-item {
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border-left: 4px solid transparent;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 0.95rem;
+      border-bottom: 1px solid rgba(255,45,0,0.18);
+    }
+    
+    .sidebar-item:hover { 
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-left-color: var(--accent);
+      box-shadow: inset 0 0 18px rgba(255,45,0,0.12);
+    }
+    
+    .sidebar-item.active { 
+      background: linear-gradient(90deg, rgba(255,45,0,0.18), transparent);
+      border-left-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: inset 0 0 22px rgba(255,45,0,0.12);
+    }
+    
+    /* Main Content */
+    .main-content { 
+      flex: 1; 
+      padding: 2rem 2.5rem; 
+      overflow-y: auto;
+      background: var(--bg-secondary);
+    }
+    
+    /* Header */
+    .header { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+    
+    .header h1 { 
+      font-size: 1.75rem; 
+      color: var(--text-primary);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    
+    .logout-btn { 
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 2px solid var(--border-color);
+      padding: 10px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+    
+    .logout-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(255,45,0,0.35);
+    }
+    
+    /* Tab Content */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    /* Tables */
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-primary);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+    }
+    
+    .table th {
+      background: var(--bg-tertiary);
+      padding: 1rem 1.25rem;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-primary);
+      border-bottom: 2px solid var(--border-color);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .table td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid rgba(255,45,0,0.18);
+      color: var(--text-secondary);
+    }
+    
+    .table tbody tr:last-child td { border-bottom: none; }
+    .table tbody tr:hover { background: rgba(255,45,0,0.06); }
+    
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid;
+      background: var(--success-bg);
+      color: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(255,45,0,0.15);
+    }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+    .badge-approved { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+    .badge-rejected { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+    
+    /* Buttons */
+    .btn { 
+      padding: 10px 20px; 
+      border: 2px solid var(--border-color); 
+      border-radius: 8px; 
+      cursor: pointer; 
+      font-weight: 600; 
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+    }
+    
+    .btn:hover {
+      background: var(--bg-tertiary);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255,45,0,0.28);
+    }
+    
+    .btn-small { 
+      font-size: 0.85rem; 
+      padding: 6px 14px; 
+    }
+    
+    .btn-approve { 
+      background: var(--accent); 
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-approve:hover { 
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      box-shadow: 0 0 18px rgba(255,45,0,0.45);
+    }
+    
+    .btn-reject { 
+      background: transparent; 
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+    .btn-reject:hover { 
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255,45,0,0.45);
+    }
+    
+    /* Forms */
+    .form-group { margin-bottom: 1.25rem; }
+    
+    .form-label { 
+      display: block; 
+      margin-bottom: 0.5rem; 
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .form-input:focus { 
+      outline: none; 
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(255,45,0,0.3);
+    }
+    
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+    
+    select.form-input {
+      cursor: pointer;
+    }
+    
+    /* Cards / Panels */
+    .card {
+      background: var(--bg-primary);
+      padding: 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+    }
+    
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    /* Section Titles */
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+    
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+      background: var(--bg-primary);
+      padding: 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+    }
+    
+    .stat-label { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+    .stat-value { font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-top: 0.5rem; }
+    
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+    
+    .modal.show { display: flex; }
+    
+    .modal-content {
+      background: var(--bg-primary);
+      padding: 2rem;
+      border-radius: 12px;
+      max-width: 500px;
+      width: 90%;
+      border: 2px solid var(--border-color);
+      box-shadow: 0 0 40px rgba(255,45,0,0.25);
+    }
+    
+    .modal-content h2 {
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    
+    /* Status messages */
+    #admin-status {
+      margin-bottom: 1rem;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      border: 1px solid var(--accent);
+      background: var(--success-bg);
+      color: var(--accent);
+      box-shadow: 0 0 14px rgba(255,45,0,0.15);
+    }
+    
+    /* Links in tables */
+    .table a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    
+    .table a:hover {
+      text-decoration: underline;
+      color: var(--accent-hover);
+    }
+    
+    /* Slider images list */
+    #slider-images-list > div {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 0 18px rgba(255,45,0,0.1);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .sidebar { width: 200px; }
+      .main-content { padding: 1.5rem; }
+      .header h1 { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-title">PANEL ADMIN</div>
+      <div class="sidebar-item active" onclick="cambiarTab(0)">Gestionar Recargas</div>
+      <div class="sidebar-item" onclick="cambiarTab(1)">Agregar Saldo</div>
+      <div class="sidebar-item" onclick="cambiarTab(2)">Resultados</div>
+      <div class="sidebar-item" onclick="cambiarTab(3)">Imagenes Slider</div>
+      <div class="sidebar-item" onclick="cambiarTab(4)">Accesos Admin</div>
+      <div class="sidebar-item" onclick="cambiarTab(5)">Sanciones</div>
+      <div class="sidebar-item" onclick="cambiarTab(6)">Buscar Match</div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="header">
+        <h1 id="page-title">Gestionar Recargas</h1>
+
+        <button class="logout-btn" onclick="window.location.href='../index.html'">← Volver al Inicio</button>
+      </div>
+      <div id="admin-status"></div>
+      
+      <!-- Tab 1: Recargas -->
+      <div class="tab-content active" id="tab-0">
+        <h2 class="section-title">Recargas Pendientes</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Monto</th>
+              <th>WSP</th>
+              <th>QR</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="recargas-body">
+            <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Tab 2: Agregar Saldo -->
+      <div class="tab-content" id="tab-1">
+        <h2 class="section-title">Agregar Saldo a Usuario</h2>
+        <div class="card" style="max-width: 500px;">
+          <div class="form-group">
+            <label class="form-label">SteamID del Usuario</label>
+            <input type="text" class="form-input" id="user-steamid" placeholder="ej: 123456789">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Monto (S/.)</label>
+            <input type="number" class="form-input" id="monto-saldo" placeholder="100" min="1" step="0.50">
+          </div>
+            <button class="btn btn-approve" style="width: 100%;" onclick="agregarSaldo()">Agregar Saldo</button>
+        </div>
+      </div>
+      
+      <!-- Tab 3: Resultados -->
+      <div class="tab-content" id="tab-2">
+        <h2 class="section-title">Resultados Pendientes</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Sala</th>
+              <th>Equipo enviado</th>
+              <th>Comprobante</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="resultados-body">
+            <tr><td colspan="5" style="text-align: center;">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 4: Slider -->
+      <div class="tab-content" id="tab-3">
+        <h2 class="section-title">Gestión de Imágenes</h2>
+        <div class="card" style="max-width: 600px;">
+          <div class="form-group">
+            <label class="form-label">Imagen</label>
+            <input type="file" class="form-input" id="slider-image-file" accept="image/*">
+          </div>
+          <button class="btn btn-approve" style="width: 100%;" onclick="subirImagenSlider()">Subir imagen</button>
+          <div id="slider-msg" style="margin-top:12px;color:var(--success)"></div>
+        </div>
+        <div style="margin-top:24px;">
+          <h3 class="section-title">Imágenes cargadas</h3>
+          <div id="slider-images-list" style="display:grid;gap:12px;"></div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Admin IDs -->
+      <div class="tab-content" id="tab-4">
+        <h2 class="section-title">Dar acceso Admin</h2>
+        <div class="card" style="max-width: 500px;">
+          <div class="form-group">
+            <label class="form-label">SteamID del admin</label>
+            <input type="text" class="form-input" id="new-admin-steamid" placeholder="7656119...">
+          </div>
+          <button class="btn btn-approve" style="width: 100%;" onclick="asignarAdmin()">Asignar Admin</button>
+          <div id="admin-id-msg" style="margin-top:12px;color:var(--success)"></div>
+        </div>
+        <div class="card" style="margin-top:18px;max-width:600px;">
+          <h3 class="card-title">Configurar Steam API Key</h3>
+          <div class="form-group">
+            <label class="form-label">API Key</label>
+            <input type="text" class="form-input" id="steam-api-key" placeholder="Ingrese la Steam Web API Key">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Return URL (opcional)</label>
+            <input type="text" class="form-input" id="steam-return-url" placeholder="http://localhost:3000/auth/steam/return">
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-approve" onclick="setSteamKey(true)">Guardar y persistir (.env)</button>
+            <button class="btn" onclick="setSteamKey(false)">Guardar temporal</button>
+          </div>
+          <div id="steam-key-msg" style="margin-top:8px;color:var(--success)"></div>
+        </div>
+      </div>
+      
+      <!-- Tab 6: Sanciones -->
+      <div class="tab-content" id="tab-5">
+        <h2 class="section-title">Sancionar / Quitar Saldo</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start">
+          <div class="card">
+            <h3 class="card-title">Bannear Usuario</h3>
+            <div class="form-group">
+              <label class="form-label">SteamID</label>
+              <input id="ban-steamid" class="form-input" placeholder="7656119...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipo</label>
+              <select id="ban-type" class="form-input">
+                <option value="temporary">Temporal</option>
+                <option value="permanent">Permanente</option>
+              </select>
+            </div>
+            <div class="form-group" id="ban-duration-group">
+              <label class="form-label">Duración (minutos)</label>
+              <input id="ban-duration" type="number" min="1" class="form-input" placeholder="60">
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-approve" onclick="banUsuario()">Aplicar Ban</button>
+              <button class="btn" onclick="desbanearUsuario()">Quitar Ban</button>
+            </div>
+            <div id="ban-msg" style="margin-top:8px;color:var(--success)"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Quitar Saldo</h3>
+            <div class="form-group">
+              <label class="form-label">SteamID</label>
+              <input id="quita-steamid" class="form-input" placeholder="7656119...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Monto (S/)</label>
+              <input id="quita-monto" type="number" min="1" step="0.5" class="form-input" placeholder="50">
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-reject" onclick="quitarSaldo()">Quitar Saldo</button>
+            </div>
+            <div id="quita-msg" style="margin-top:8px;color:var(--success)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Modal QR -->
+  <div class="modal" id="modal-qr">
+    <div class="modal-content">
+      <h2>Ver QR</h2>
+      <img id="qr-display" src="" style="width: 100%; max-width: 300px; border-radius: 6px;">
+      <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+  
+  <script>
+    function cambiarTab(index) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+      
+      document.getElementById(`tab-${index}`).classList.add('active');
+      document.querySelectorAll('.sidebar-item')[index].classList.add('active');
+      
+      const titles = [
+        'Gestionar Recargas',
+        'Agregar Saldo',
+        'Resultados Pendientes',
+        'Gestión del Slider',
+        'Dar acceso Admin',
+        'Sanciones',
+        'Buscar Match'
+      ];
+      document.getElementById('page-title').textContent = titles[index] || 'Panel Admin';
+      
+      if (index === 0) cargarRecargas();
+      if (index === 2) cargarResultados();
+      if (index === 3) cargarSliderAdmin();
+      if (index === 6) cargarMatchesVs();
+    }
+
+    function escapeHtml(str) {
+      return (str == null ? '' : String(str))
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '<')
+        .replaceAll('>', '>')
+        .replaceAll('"', '"')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderAvatar(steamID, avatarUrl, size = 54) {
+      const src = avatarUrl || 'https://via.placeholder.com/150?text=STEAM';
+      return `
+        <img
+          src="${escapeHtml(src)}"
+          style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:1px solid var(--border-color);cursor:pointer;"
+          onclick="verPerfil('${escapeHtml(steamID)}')"
+          alt="avatar"
+        />
+      `;
+    }
+
+    function verPerfil(steamID) {
+      // Muestra el perfil en una ventana modal reutilizando modal-qr
+      // (Si prefieres una modal dedicada lo cambiamos luego.)
+      const modal = document.getElementById('modal-qr');
+      const contentImg = document.getElementById('qr-display');
+      const modalTitle = modal.querySelector('h2');
+
+      modalTitle.textContent = 'Perfil - ' + steamID;
+      // En vez de QR, usamos la imagen como avatar y debajo el username/mmr.
+      // Para simplificar: cargamos /api/perfil.
+      contentImg.style.width = '96px';
+      contentImg.style.height = '96px';
+      contentImg.style.borderRadius = '50%';
+
+      fetch('/api/perfil/' + encodeURIComponent(steamID))
+        .then(r => r.json())
+        .then(u => {
+          const avatar = u && u.avatar ? u.avatar : null;
+          contentImg.src = avatar || 'https://via.placeholder.com/150?text=STEAM';
+          let infoHtml = `
+            <div style="margin-top:12px;line-height:1.6;color:#e0e0e0;">
+              <div><strong>Usuario:</strong> ${escapeHtml(u.username || steamID)}</div>
+              <div><strong>MMR:</strong> ${escapeHtml(u.mmr)}</div>
+              <div><strong>Wins:</strong> ${escapeHtml(u.wins)} | <strong>Losses:</strong> ${escapeHtml(u.losses)}</div>
+              <div style="margin-top:10px;"><strong>SteamID:</strong> ${escapeHtml(steamID)}</div>
+            </div>
+          `;
+          // reemplazar contenido extra
+          const existing = modal.querySelector('#perfil-info');
+          if (existing) existing.remove();
+          const div = document.createElement('div');
+          div.id = 'perfil-info';
+          div.innerHTML = infoHtml;
+          // insertar después de la imagen
+          contentImg.insertAdjacentElement('afterend', div);
+
+          modal.classList.add('show');
+        })
+        .catch(() => {
+          modal.classList.add('show');
+        });
+    }
+
+    async function cargarMatchesVs() {
+      const auth = await authInfo();
+      if (!auth || !auth.dbUser || !auth.dbUser.es_admin) {
+        mostrarAdminStatus('Acceso denegado. Solo admins.', true);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/admin/match/searching');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbodyId = document.getElementById('matches-body');
+
+        if (!data.matches || data.matches.length === 0) {
+          tbodyId.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#a0a0a0;">No hay matches en búsqueda</td></tr>';
+          return;
+        }
+
+        tbodyId.innerHTML = data.matches.map(m => {
+          const listos = (m.readyTargetSteamIDs || []).length;
+          return `
+            <tr>
+              <td>${escapeHtml(m.salaNombre)}</td>
+              <td><strong>${escapeHtml(String(listos))}/10</strong></td>
+              <td><code>${escapeHtml(m.codigoSala)}</code></td>
+              <td><code>${escapeHtml(m.contraseñaSala)}</code></td>
+              <td>${new Date(m.confirmEndsAt || 0).toLocaleTimeString()}</td>
+              <td>
+                <button class="btn btn-approve btn-small" onclick="entrarMatch('${escapeHtml(m.codigoSala)}','${escapeHtml(m.contraseñaSala)}')">Entrar</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function entrarMatch(codigoSala, contraseñaSala) {
+      try {
+        const res = await fetch('/api/admin/match/enter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ codigoSala, contraseñaSala })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || 'No se pudo entrar');
+
+        // Mostrar pantalla con equipos
+        const container = document.getElementById('match-vs-container');
+        const matchPanel = document.getElementById('match-vs-panel');
+        const countdownEl = document.getElementById('match-vs-readycount');
+
+        matchPanel.style.display = 'block';
+        countdownEl.textContent = 'Estado: confirmación 15s';
+
+        const teamA = data.jugadores.filter((_, i) => (i % 2 === 0));
+        // NOTA: aquí data.jugadores solo contiene lista de 10 con avatar/ready; el backend ya arma equipos luego,
+        // pero en esta vista lo mostramos como roster.
+
+        container.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+            <div class="card" style="margin:0;">
+              <h3 class="card-title" style="margin-bottom:12px;">Equipo A</h3>
+              <div id="teamA-players"></div>
+            </div>
+            <div class="card" style="margin:0;">
+              <h3 class="card-title" style="margin-bottom:12px;">Equipo B</h3>
+              <div id="teamB-players"></div>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <div class="card-title">Código / Contraseña</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <span class="badge" style="background:rgba(25,113,194,0.15);border-color:var(--info);color:var(--info);">${escapeHtml(data.codigoSala)}</span>
+              <span class="badge" style="background:rgba(47,158,68,0.15);border-color:var(--success);color:var(--success);">${escapeHtml(data.contraseñaSala)}</span>
+            </div>
+          </div>
+        `;
+
+        const teamAEl = document.getElementById('teamA-players');
+        const teamBEl = document.getElementById('teamB-players');
+        const ordered = data.jugadores;
+        const half = Math.ceil(ordered.length / 2);
+        const a = ordered.slice(0, half);
+        const b = ordered.slice(half);
+
+        teamAEl.innerHTML = a.map(p => `
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            ${renderAvatar(p.steamID, p.avatar, 48)}
+            <div style="min-width:120px;">
+              <div style="font-weight:700;color:var(--text-primary);">${escapeHtml(p.username)}</div>
+              <div style="color:var(--text-secondary);font-size:0.9rem;">MMR: ${escapeHtml(p.mmr)}</div>
+            </div>
+          </div>
+        `).join('');
+
+        teamBEl.innerHTML = b.map(p => `
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            ${renderAvatar(p.steamID, p.avatar, 48)}
+            <div style="min-width:120px;">
+              <div style="font-weight:700;color:var(--text-primary);">${escapeHtml(p.username)}</div>
+              <div style="color:var(--text-secondary);font-size:0.9rem;">MMR: ${escapeHtml(p.mmr)}</div>
+            </div>
+          </div>
+        `).join('');
+
+        // Poll de estado del match: cuando pase a equipos_armados lo llenamos
+        const poll = setInterval(async () => {
+          try {
+            const stRes = await fetch('/api/salas/' + data.salaId + '/state');
+            const st = await stRes.json();
+            if (st && st.match && st.match.estado === 'equipos_armados') {
+              clearInterval(poll);
+              const match = st.match;
+              countdownEl.textContent = 'Estado: equipos armados';
+
+              const fmt = (p) => `
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                  ${renderAvatar(p.steamID, p.avatar, 48)}
+                  <div style="min-width:120px;">
+                    <div style="font-weight:700;color:var(--text-primary);">${escapeHtml(p.username)}</div>
+                    <div style="color:var(--text-secondary);font-size:0.9rem;">MMR: ${escapeHtml(p.mmr)}</div>
+                  </div>
+                </div>
+              `;
+
+              teamAEl.innerHTML = (match.teamA || []).map(fmt).join('');
+              teamBEl.innerHTML = (match.teamB || []).map(fmt).join('');
+
+              // MMR avg
+              matchPanel.querySelector('#match-mmra').textContent = (match.mmrAvgA ?? '-').toFixed ? (match.mmrAvgA ?? '-').toFixed(1) : (match.mmrAvgA ?? '-');
+              matchPanel.querySelector('#match-mmrb').textContent = (match.mmrAvgB ?? '-').toFixed ? (match.mmrAvgB ?? '-').toFixed(1) : (match.mmrAvgB ?? '-');
+            }
+          } catch {}
+        }, 1000);
+
+      } catch (e) {
+        console.error(e);
+        alert('Error entrar match');
+      }
+    }
+
+    
+
+
+
+    async function cambiarTituloInicio() {
+      const nuevo = prompt('Nuevo título del inicio (hero):', 'Bienvenido a la plataforma de FEKAS SALAS');
+      if (!nuevo) return;
+      try {
+        const res = await fetch('/api/admin/site/home-title', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ homeTitle: nuevo })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error cambiando título');
+        alert(data.message || 'Título actualizado');
+      } catch (err) {
+        alert(err.message || 'Error cambiando título');
+      }
+    }
+
+    async function authInfo() {
+      const res = await fetch('/api/auth/info');
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    function mostrarAdminStatus(text, isError = false) {
+      const el = document.getElementById('admin-status');
+      el.innerHTML = text;
+      el.style.color = isError ? 'var(--danger)' : 'var(--success)';
+      el.style.background = isError ? 'var(--danger-bg)' : 'var(--success-bg)';
+      el.style.border = '1px solid ' + (isError ? 'var(--danger)' : 'var(--success)');
+    }
+
+    async function cargarRecargas() {
+      const auth = await authInfo();
+      if (!auth || !auth.dbUser) {
+        mostrarAdminStatus('Debes iniciar sesión con Steam como admin. <a href="/auth/steam" style="color:#7fd9ff;text-decoration:underline;">Iniciar sesión con Steam</a>.');
+        document.getElementById('recargas-body').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8c8c;">No estás autenticado.</td></tr>';
+        return;
+      }
+      if (!auth.dbUser.es_admin) {
+        mostrarAdminStatus('Acceso denegado. Tu cuenta no es admin.', true);
+        document.getElementById('recargas-body').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8c8c;">Solo admins pueden ver esta sección.</td></tr>';
+        return;
+      }
+      mostrarAdminStatus('Bienvenido admin: ' + (auth.dbUser.username || auth.profile.displayName || auth.dbUser.steamID));
+      try {
+        const res = await fetch('/api/admin/recargas');
+        if (!res.ok) return mostrarAdminStatus('Error cargando recargas. Revisa tu sesión.', true);
+        const recargas = await res.json();
+        const tbody = document.getElementById('recargas-body');
+        
+        if (recargas.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay recargas pendientes</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = recargas.map(r => `
+          <tr>
+            <td>${r.username}</td>
+            <td><strong>S/ ${r.monto}</strong></td>
+            <td><a href="https://wa.me/${r.wsp_numero.replace(/\D/g, '')}" target="_blank">📱 ${r.wsp_numero}</a></td>
+            <td>
+              ${r.qr_banca_movil ? `<button class="btn btn-small" onclick="mostrarQR('${r.qr_banca_movil}')">Ver QR</button>` : '—'}
+            </td>
+            <td><span class="badge badge-pending">${r.estado}</span></td>
+            <td>
+              <button class="btn btn-approve btn-small" onclick="aprobarRecarga(${r.id})">✓</button>
+              <button class="btn btn-reject btn-small" onclick="rechazarRecarga(${r.id})">✕</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Error:', err);
+      }
+    }
+
+    async function cargarResultados() {
+      const auth = await authInfo();
+      if (!auth || !auth.dbUser || !auth.dbUser.es_admin) return;
+      try {
+        const res = await fetch('/api/admin/resultados');
+        if (!res.ok) return;
+        const resultados = await res.json();
+        const tbody = document.getElementById('resultados-body');
+        if (!resultados.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay resultados pendientes</td></tr>';
+          return;
+        }
+        tbody.innerHTML = resultados.map(r => `
+          <tr>
+            <td>${r.username}</td>
+            <td>${r.sala_id}</td>
+            <td>${r.equipo}</td>
+            <td><a href="${r.file_data}" target="_blank">Ver archivo</a></td>
+            <td>
+              <button class="btn btn-approve btn-small" onclick="aprobarResultado(${r.id}, 'A')">A gana</button>
+              <button class="btn btn-approve btn-small" onclick="aprobarResultado(${r.id}, 'B')">B gana</button>
+              <button class="btn btn-reject btn-small" onclick="rechazarResultado(${r.id})">Rechazar</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Error cargando resultados:', err);
+      }
+    }
+
+    async function aprobarResultado(resultId, equipo) {
+      if (!confirm('Aprobar resultado y pagar ganadores?')) return;
+      try {
+        const res = await fetch('/api/admin/resultados/aprobar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resultId, winningTeam: equipo })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message || 'Resultado aprobado');
+          cargarResultados();
+        } else {
+          alert(data.error || 'Error aprobando resultado');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error en la petición');
+      }
+    }
+
+    async function rechazarResultado(resultId) {
+      if (!confirm('Rechazar este resultado?')) return;
+      try {
+        const res = await fetch('/api/admin/resultados/rechazar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resultId })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message || 'Resultado rechazado');
+          cargarResultados();
+        } else {
+          alert(data.error || 'Error rechazando resultado');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error en la petición');
+      }
+    }
+
+    async function subirImagenSlider() {
+      const fileInput = document.getElementById('slider-image-file');
+      if (!fileInput.files.length) return alert('Selecciona una imagen');
+      const file = fileInput.files[0];
+      
+      // Validar que sea una imagen
+      if (!file.type.startsWith('image/')) {
+        return alert('Por favor selecciona un archivo de imagen válido');
+      }
+      
+      // Validar tamaño máximo (10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        return alert('La imagen es demasiado grande. Máximo 10MB');
+      }
+      
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch('/api/admin/slider/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileName: file.name, fileData: reader.result })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            document.getElementById('slider-msg').textContent = data.message || 'Imagen subida correctamente';
+            document.getElementById('slider-msg').style.color = 'var(--success)';
+            fileInput.value = '';
+            cargarSliderAdmin();
+          } else {
+            document.getElementById('slider-msg').textContent = data.error || 'Error subiendo imagen';
+            document.getElementById('slider-msg').style.color = 'var(--danger)';
+          }
+        } catch (err) {
+          console.error('Error en subida:', err);
+          document.getElementById('slider-msg').textContent = 'Error en la petición: ' + err.message;
+          document.getElementById('slider-msg').style.color = 'var(--danger)';
+        }
+      };
+      reader.onerror = () => {
+        document.getElementById('slider-msg').textContent = 'Error leyendo el archivo';
+        document.getElementById('slider-msg').style.color = 'var(--danger)';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function cargarSliderAdmin() {
+      try {
+        const res = await fetch('/api/slider-images');
+        if (!res.ok) return;
+        const images = await res.json();
+        const list = document.getElementById('slider-images-list');
+        if (!images.length) {
+          list.innerHTML = '<div style="color:#a0a0a0;">No hay imágenes cargadas</div>';
+          return;
+        }
+        list.innerHTML = images.map(img => `
+          <div style="display:flex;align-items:center;gap:12px;padding:12px;position:relative;">
+            <img src="${img.file_data}" width="80" style="border-radius:6px;object-fit:cover;height:56px;border:1px solid var(--border-color);" />
+            <div style="flex:1;">
+              <input type="text" value="${img.file_name}" id="filename-${img.id}" style="background:var(--bg-primary);border:1px solid var(--border-color);color:var(--text-primary);padding:4px 8px;border-radius:4px;font-size:0.9rem;width:100%;" />
+            </div>
+            <button class="btn btn-small" onclick="renombrarImagen(${img.id})" style="margin-right:4px;">💾</button>
+            <button class="btn btn-reject btn-small" onclick="eliminarImagen(${img.id})">✕</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error cargando slider images:', err);
+      }
+    }
+
+    async function eliminarImagen(imageId) {
+      if (!confirm('¿Estás seguro de eliminar esta imagen?')) return;
+      try {
+        const res = await fetch(`/api/admin/slider/${imageId}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('slider-msg').textContent = data.message || 'Imagen eliminada';
+          document.getElementById('slider-msg').style.color = 'var(--success)';
+          cargarSliderAdmin();
+        } else {
+          document.getElementById('slider-msg').textContent = data.error || 'Error eliminando imagen';
+          document.getElementById('slider-msg').style.color = 'var(--danger)';
+        }
+      } catch (err) {
+        console.error('Error:', err);
+        document.getElementById('slider-msg').textContent = 'Error en la petición';
+        document.getElementById('slider-msg').style.color = 'var(--danger)';
+      }
+    }
+
+    async function renombrarImagen(imageId) {
+      const newName = document.getElementById(`filename-${imageId}`).value.trim();
+      if (!newName) return alert('El nombre no puede estar vacío');
+      try {
+        const res = await fetch(`/api/admin/slider/${imageId}/rename`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: newName })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('slider-msg').textContent = data.message || 'Nombre actualizado';
+          document.getElementById('slider-msg').style.color = 'var(--success)';
+          cargarSliderAdmin();
+        } else {
+          document.getElementById('slider-msg').textContent = data.error || 'Error actualizando nombre';
+          document.getElementById('slider-msg').style.color = 'var(--danger)';
+        }
+      } catch (err) {
+        console.error('Error:', err);
+        document.getElementById('slider-msg').textContent = 'Error en la petición';
+        document.getElementById('slider-msg').style.color = 'var(--danger)';
+      }
+    }
+
+    async function asignarAdmin() {
+      const steamID = document.getElementById('new-admin-steamid').value.trim();
+      if (!steamID) return alert('Ingresa SteamID');
+      try {
+        const res = await fetch('/api/admin/grant-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ steamID })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('admin-id-msg').textContent = data.message || 'Admin asignado';
+          document.getElementById('new-admin-steamid').value = '';
+        } else {
+          document.getElementById('admin-id-msg').textContent = data.error || 'Error asignando admin';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error en la petición');
+      }
+    }
+
+    async function setSteamKey(persist) {
+      const apiKey = document.getElementById('steam-api-key').value.trim();
+      const returnURL = document.getElementById('steam-return-url').value.trim();
+      if (!apiKey) return alert('Ingresa la API Key');
+      try {
+        const res = await fetch('/api/admin/set-steam-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey, returnURL: returnURL || undefined, persist: !!persist })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('steam-key-msg').textContent = data.message || 'API Key configurada';
+          document.getElementById('steam-api-key').value = '';
+        } else {
+          document.getElementById('steam-key-msg').textContent = data.error || 'Error configurando API Key';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error en la petición');
+      }
+    }
+
+    async function aprobarRecarga(id) {
+      try {
+        const res = await fetch('/api/admin/recargas/aprobar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recargaId: id })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('✓ Recarga aprobada');
+          cargarRecargas();
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+    
+    async function rechazarRecarga(id) {
+      if (!confirm('¿Rechazar esta recarga?')) return;
+      
+      try {
+        const res = await fetch('/api/admin/recargas/rechazar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recargaId: id })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('✓ Recarga rechazada');
+          cargarRecargas();
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+    
+    async function agregarSaldo() {
+      const steamID = document.getElementById('user-steamid').value;
+      const monto = parseFloat(document.getElementById('monto-saldo').value);
+      
+      if (!steamID || !monto) {
+        alert('Completa todos los campos');
+        return;
+      }
+      
+      try {
+        const res = await fetch('/api/admin/agregar-saldo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ steamID, monto })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(data.message);
+          document.getElementById('monto-saldo').value = '';
+          document.getElementById('user-steamid').value = '';
+        } else {
+          alert('Error: ' + data.error);
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    // --- Sanciones: Ban / Unban / Quitar Saldo ---
+    async function banUsuario(){
+      const steamID = document.getElementById('ban-steamid').value.trim();
+      const type = document.getElementById('ban-type').value;
+      const duration = parseInt(document.getElementById('ban-duration').value || '0', 10);
+      if (!steamID) return alert('Ingresa SteamID');
+      if (type === 'temporary' && (!duration || duration <= 0)) return alert('Ingresa duración en minutos');
+      try {
+        const res = await fetch('/api/admin/ban', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ steamID, type, durationMinutes: duration })
+        });
+        const j = await res.json();
+        if (res.ok) {
+          document.getElementById('ban-msg').textContent = j.message || 'Ban aplicado';
+        } else {
+          document.getElementById('ban-msg').textContent = j.error || 'Error aplicando ban';
+        }
+      } catch (e){ console.error(e); alert('Error en petición'); }
+    }
+
+    async function desbanearUsuario(){
+      const steamID = document.getElementById('ban-steamid').value.trim();
+      if (!steamID) return alert('Ingresa SteamID');
+      try{
+        const res = await fetch('/api/admin/unban', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ steamID }) });
+        const j = await res.json();
+        if (res.ok) document.getElementById('ban-msg').textContent = j.message || 'Usuario desbaneado';
+        else document.getElementById('ban-msg').textContent = j.error || 'Error';
+      }catch(e){ console.error(e); alert('Error'); }
+    }
+
+    async function quitarSaldo(){
+      const steamID = document.getElementById('quita-steamid').value.trim();
+      const monto = parseFloat(document.getElementById('quita-monto').value);
+      if (!steamID || !monto) return alert('Completa los campos');
+      if (!confirm(`Quitar S/ ${monto.toFixed(2)} a ${steamID}?`)) return;
+      try{
+        const res = await fetch('/api/admin/quitar-saldo', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ steamID, monto }) });
+        const j = await res.json();
+        if (res.ok) {
+          document.getElementById('quita-msg').textContent = j.message || 'Saldo quitado';
+          document.getElementById('quita-monto').value = '';
+          document.getElementById('quita-steamid').value = '';
+        } else {
+          document.getElementById('quita-msg').textContent = j.error || 'Error';
+        }
+      }catch(e){ console.error(e); alert('Error'); }
+    }
+    
+    async function cargarUsuarios() {
+      try {
+        const res = await fetch('/api/ranking');
+        const usuarios = await res.json();
+        
+        const tbody = document.getElementById('usuarios-body');
+        tbody.innerHTML = usuarios.slice(0, 20).map(u => `
+          <tr>
+            <td>${u.username}</td>
+            <td><strong>${u.mmr}</strong></td>
+            <td>S/ 0.00</td>
+            <td>${u.wins}W - ${u.losses}L</td>
+            <td>—</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error('Error:', err);
+      }
+    }
+    
+    function mostrarQR(url) {
+      document.getElementById('qr-display').src = url;
+      document.getElementById('modal-qr').classList.add('show');
+    }
+    
+    function cerrarModal() {
+      document.getElementById('modal-qr').classList.remove('show');
+    }
+    
+      // Cargar datos iniciales
+      cambiarTab(0);
+  </script>
+
+  <!-- Matchmaking VS Modal -->
+  <div class="modal" id="match-vs-modal">
+    <div class="modal-content" style="max-width:900px;">
+      <h2 class="section-title" style="margin-bottom:16px;border-bottom:none;">🆚 Matchmaking / VS</h2>
+      <div id="match-vs-panel" style="display:none;">
+        <div style="color:var(--text-muted);font-size:0.95rem;margin-bottom:10px;" id="match-vs-readycount"></div>
+        <div id="match-vs-container"></div>
+        <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="card" style="margin:0;">
+            <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo A</div>
+            <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmra">-</div>
+          </div>
+          <div class="card" style="margin:0;">
+            <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo B</div>
+            <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmrb">-</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn" style="width:100%;margin-top:14px;" onclick="document.getElementById('match-vs-modal').classList.remove('show');">Cerrar</button>
+    </div>
+  </div>
+</body>
+</html>
+

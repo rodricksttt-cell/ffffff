@@ -1,0 +1,1876 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title id="home-browser-title">FEKA SALAS</title>
+        <link rel="stylesheet" href="style.css" />
+        <style>
+            /* Small SPA-specific overrides for a clean, professional layout */
+            .nav-link { cursor: pointer; }
+            .section { display: none; }
+            .section.active { display: block; }
+            .top-actions { display:flex; gap:12px; align-items:center }
+            .small-badge { background:#1A1A1A; padding:6px 10px; border-radius:8px; color:#BDBDBD; border:1px solid rgba(255,45,0,0.4); box-shadow: 0 0 10px rgba(255,45,0,0.15); }
+            .room-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+            .room-card { background:#1A1A1A; border:1px solid #B30000; padding:18px; border-radius:12px; box-shadow: 0 0 14px rgba(255,45,0,0.12); }
+            
+            /* Perfil mejorado */
+            .perfil-header {
+                background: #0A0A0A;
+                border-radius: 18px;
+                padding: 24px;
+                margin-bottom: 22px;
+                display: flex;
+                gap: 24px;
+                align-items: center;
+                border: 1px solid rgba(255,45,0,0.35);
+                box-shadow: 0 0 28px rgba(255,45,0,0.18);
+            }
+            .perfil-avatar {
+                width: 160px;
+                height: 160px;
+                border-radius: 50%;
+                border: 4px solid #FF2D00;
+                overflow: hidden;
+                flex-shrink: 0;
+                box-shadow: 0 0 24px rgba(255,45,0,0.4);
+            }
+            .perfil-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            .perfil-info {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .perfil-info h2 {
+                color: #fff;
+                margin: 0;
+                font-size: 26px;
+                font-weight: 900;
+                letter-spacing: 0.2px;
+                text-shadow: 0 0 14px rgba(255,45,0,0.35);
+            }
+            .perfil-steamid {
+                color: #BDBDBD;
+                font-size: 13px;
+                margin: 0;
+                font-family: monospace;
+                opacity: 0.9;
+            }
+            .perfil-stats {
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
+                margin-top: 6px;
+            }
+            .perfil-stat {
+                background: #111111;
+                padding: 12px 16px;
+                border-radius: 12px;
+                text-align: center;
+                border: 1px solid #B30000;
+                box-shadow: 0 0 14px rgba(255,45,0,0.12);
+                min-width: 110px;
+                transition: transform 0.2s ease, box-shadow 0.2s ease;
+            }
+            .perfil-stat:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 0 22px rgba(255,45,0,0.35);
+                border-color: #FF4500;
+            }
+            .perfil-stat-label {
+                font-size: 11px;
+                color: #BDBDBD;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                font-weight: 700;
+            }
+            .perfil-stat-value {
+                font-size: 22px;
+                font-weight: 900;
+                color: #fff;
+                text-shadow: 0 0 10px rgba(255,45,0,0.3);
+                margin-top: 2px;
+            }
+
+            .btn-report {
+                background: transparent;
+                color: #FF4500;
+                border: 1px solid #FF4500;
+                padding: 10px 20px;
+                border-radius: 10px;
+                cursor: pointer;
+                font-weight: 800;
+                align-self: flex-start;
+                box-shadow: 0 0 10px rgba(255,45,0,0.18);
+                transition: all 0.2s ease;
+            }
+            .btn-report:hover {
+                background: #FF4500;
+                color: white;
+                border-color: #FF2D00;
+                box-shadow: 0 0 20px rgba(255,45,0,0.45);
+            }
+            
+            /* Roles Principales */
+            .roles-section {
+                margin-top: 22px;
+            }
+            .roles-title {
+                font-size: 16px;
+                font-weight: 900;
+                color: #FFFFFF;
+                margin-bottom: 12px;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+            }
+            .roles-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 12px;
+            }
+            .rol-card {
+                background: #111111;
+                border-radius: 14px;
+                padding: 16px 12px;
+                text-align: center;
+                border: 1px solid #B30000;
+                box-shadow: 0 0 14px rgba(255,45,0,0.12);
+                transition: all 0.25s ease;
+                cursor: pointer;
+                user-select: none;
+            }
+            .rol-card:hover {
+                transform: translateY(-4px);
+                border-color: #FF4500;
+                box-shadow: 0 0 24px rgba(255,45,0,0.4);
+            }
+            .rol-card.selected {
+                background: rgba(255,45,0,0.12);
+                border-color: #FF2D00;
+                box-shadow: 0 0 22px rgba(255,45,0,0.45);
+            }
+            .rol-name {
+                font-weight: 900;
+                font-size: 13px;
+                color: #FFFFFF;
+                text-transform: uppercase;
+                letter-spacing: 0.7px;
+                margin: 6px 0 2px;
+            }
+            .rol-pos {
+                font-size: 11px;
+                color: #FF2D00;
+                font-weight: 800;
+                letter-spacing: 0.6px;
+            }
+            .rol-bar {
+                margin-top: 10px;
+                height: 4px;
+                background: #1A1A1A;
+                border-radius: 2px;
+                overflow: hidden;
+                border: 1px solid #B30000;
+            }
+            .rol-bar-fill {
+                height: 100%;
+                background: linear-gradient(90deg, #FF2D00, #FF4500);
+                border-radius: 2px 0 0 2px;
+                box-shadow: 0 0 10px rgba(255,45,0,0.5);
+            }
+            .rol-selected-count {
+                margin-top: 14px;
+                font-size: 12px;
+                color: #BDBDBD;
+                letter-spacing: 0.5px;
+            }
+            .perfil-avatar {
+                width: 120px;
+                height: 120px;
+                border-radius: 50%;
+                border: 4px solid #FF2D00;
+                overflow: hidden;
+                flex-shrink: 0;
+                box-shadow: 0 0 14px rgba(255,45,0,0.35);
+            }
+            .perfil-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            .perfil-info h2 {
+                color: #fff;
+                margin-bottom: 8px;
+            }
+            .perfil-steamid {
+                color: #BDBDBD;
+                font-size: 14px;
+                margin-bottom: 12px;
+            }
+            .perfil-stats {
+                display: flex;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+            .perfil-stat {
+                background: rgba(255,45,0,0.08);
+                padding: 8px 16px;
+                border-radius: 8px;
+                text-align: center;
+                border: 1px solid rgba(255,45,0,0.35);
+                box-shadow: 0 0 12px rgba(255,45,0,0.1);
+            }
+            .perfil-stat-label {
+                font-size: 12px;
+                color: #BDBDBD;
+            }
+            .perfil-stat-value {
+                font-size: 20px;
+                font-weight: bold;
+                color: #ffffff;
+                text-shadow: 0 0 10px rgba(255,45,0,0.25);
+            }
+
+            .btn-report {
+                background: #FF4500;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+                margin-top: 12px;
+                box-shadow: 0 0 12px rgba(255,45,0,0.25);
+            }
+            .btn-report:hover {
+                background: #FF2D00;
+                box-shadow: 0 0 18px rgba(255,45,0,0.45);
+            }
+            
+            /* Participantes con avatar */
+            .participante-item {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 10px 0;
+                border-top: 1px solid #B30000;
+            }
+            .participante-avatar {
+                width: 44px;
+                height: 44px;
+                border-radius: 8px;
+                overflow: hidden;
+                flex-shrink: 0;
+                background: #0A0A0A;
+            }
+            .participante-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            .participante-info {
+                flex: 1;
+            }
+            .participante-nombre {
+                font-weight: 700;
+                font-size: 14px;
+            }
+            .participante-mmr {
+                color: #BDBDBD;
+                font-size: 12px;
+            }
+            .btn-report-small {
+                background: transparent;
+                border: 1px solid #FF4500;
+                color: #FF4500;
+                padding: 4px 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 12px;
+                box-shadow: 0 0 8px rgba(255,45,0,0.12);
+            }
+            .btn-report-small:hover {
+                background: #FF4500;
+                color: white;
+                box-shadow: 0 0 14px rgba(255,45,0,0.35);
+            }
+            
+            /* Modal de reporte */
+            .report-modal {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.9);
+                z-index: 1000;
+                align-items: center;
+                justify-content: center;
+            }
+            .report-modal.active {
+                display: flex;
+            }
+            .report-modal-content {
+                background: #0A0A0A;
+                padding: 24px;
+                border-radius: 12px;
+                max-width: 400px;
+                width: 90%;
+                border: 1px solid #B30000;
+                box-shadow: 0 0 24px rgba(255,45,0,0.25);
+            }
+            .report-modal-content h3 {
+                color: #fff;
+                margin-bottom: 16px;
+            }
+            .report-option {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px;
+                background: #111111;
+                border-radius: 8px;
+                margin-bottom: 8px;
+                cursor: pointer;
+                border: 1px solid transparent;
+                transition: all 0.2s;
+            }
+            .report-option:hover {
+                border-color: #FF2D00;
+                background: #1A1A1A;
+                box-shadow: 0 0 12px rgba(255,45,0,0.2);
+            }
+            .report-option.selected {
+                border-color: #FF2D00;
+                background: #1A1A1A;
+                box-shadow: 0 0 14px rgba(255,45,0,0.35);
+            }
+            .report-option-icon {
+                font-size: 24px;
+            }
+            .report-option-text {
+                flex: 1;
+            }
+            .report-option-title {
+                font-weight: 700;
+                color: #fff;
+            }
+            .report-option-desc {
+                font-size: 12px;
+                color: #BDBDBD;
+            }
+            .report-textarea {
+                width: 100%;
+                padding: 12px;
+                background: #0A0A0A;
+                border: 1px solid #B30000;
+                border-radius: 8px;
+                color: #fff;
+                margin-top: 12px;
+                resize: vertical;
+                min-height: 80px;
+                box-shadow: 0 0 10px rgba(255,45,0,0.1);
+            }
+            .report-actions {
+                display: flex;
+                gap: 12px;
+                margin-top: 16px;
+            }
+            .report-actions button {
+                flex: 1;
+                padding: 12px;
+                border-radius: 8px;
+                border: none;
+                cursor: pointer;
+                font-weight: bold;
+            }
+            .btn-report-submit {
+                background: #FF2D00;
+                color: #fff;
+                box-shadow: 0 0 14px rgba(255,45,0,0.35);
+            }
+            .btn-report-cancel {
+                background: #1A1A1A;
+                color: #BDBDBD;
+                border: 1px solid #B30000;
+            }
+        </style>
+    </head>
+    <body>
+        <aside class="sidebar">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+                <img src="assets/logo.png" alt="Dota 2" style="height:44px;width:auto;border-radius:8px;border:1px solid rgba(255,45,0,0.35);box-shadow:0 0 14px rgba(255,45,0,0.25);" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="display:none;width:44px;height:44px;border-radius:8px;background:#111;border:1px solid #B30000;align-items:center;justify-content:center;color:#FF2D00;font-weight:900;font-size:18px;">D2</div>
+                <h1 style="font-size:22px;line-height:1.1;color:#fff;margin:0;letter-spacing:1px;">FEKA<br /><span style="font-size:14px;color:#BDBDBD;letter-spacing:2px;">SALAS</span></h1>
+            </div>
+            <nav>
+                <a class="nav-link" data-target="home">Inicio</a>
+                <a class="nav-link" data-target="salas">Salas</a>
+                <a class="nav-link" data-target="recargas">Recargas</a>
+                <a class="nav-link" data-target="perfil">Perfil</a>
+                <a class="nav-link" data-target="settings">Vincular Steam</a>
+                <a class="nav-link" data-target="ranking">Ranking</a>
+                <a id="nav-admin" class="nav-link" data-target="admin" style="display:none">Admin</a>
+            </nav>
+            <div class="support">Soporte: +51 987 654 321</div>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="top-left">
+                    <div style="display:flex;flex-direction:column">
+                        <div style="font-weight:700" id="user-name">”</div>
+                        <div style="font-size:12px;color:var(--muted)" id="user-steamid">”</div>
+                    </div>
+                    <div style="width:12px"></div>
+                    <div class="small-badge" id="user-mmr">MMR ”</div>
+                    <div class="small-badge" id="user-saldo">Saldo S/ 0.00</div>
+                </div>
+            <div class="top-actions">
+                <button id="btn-steam" class="steam-btn">Iniciar sesión con Steam</button>
+                <button id="btn-logout" class="steam-btn" style="display:none">Cerrar sesión</button>
+            </div>
+        </header>
+
+            <!-- HOME -->
+            <section id="home" class="section active">
+                <div class="hero-panel">
+                    <div class="hero-copy">
+                        <span class="eyebrow">FEKA SALAS</span>
+                        <h2 id="home-heading">Bienvenido a la plataforma de FEKAS SALAS </h2>
+                        <p>una pagina donde podras apostar en partidas de dota 2 con otros jugadores</p>
+                    </div>
+                    <div class="hero-slider" id="hero-slider">
+                        <div class="hero-slide active" style="background-image:url('https://via.placeholder.com/900x400/000000/ffffff?text=FEKA+Salas+1');">
+                            <div class="slide-caption">Salas activas con apuesta mínima y estilo profesional.<small>Encuentra partidas, crea equipos y gana.</small></div>
+                        </div>
+                        <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/111111/ffffff?text=FEKA+Salas+2');">
+                            <div class="slide-caption">Recargas fáciles, QR y WhatsApp integrados.<small>Recarga desde S/ 5 y carga tu comprobante.</small></div>
+                        </div>
+                        <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/222222/ffffff?text=FEKA+Salas+3');">
+                            <div class="slide-caption">Ranking MMR y estadísticas en tiempo real.<small>Sigue tu progreso y sube de liga.</small></div>
+                        </div>
+                        <div class="slide-indicators">
+                            <span class="slide-indicator active" data-index="0"></span>
+                            <span class="slide-indicator" data-index="1"></span>
+                            <span class="slide-indicator" data-index="2"></span>
+                        </div>
+                    </div>
+
+                    <div class="home-rank-wrap">
+                        <h2>Ranking</h2>
+                        <div id="home-ranking-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+                            <div style="color:var(--muted);text-align:center;padding:20px">Cargando ranking...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SALAS (COLA GLOBAL 5v5) -->
+            <section id="salas" class="section">
+                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px">
+                    <div>
+                        <h2 style="margin-bottom:6px">Cola Global 5v5</h2>
+                        <div style="color:var(--muted);font-size:13px">Matchmaking automático competitivo por MMR</div>
+                    </div>
+                    <div>
+                        <button id="btn-entrar-cola" class="btn btn-primary" style="padding:10px 16px">Entrar en cola (S/ 3)</button>
+                        <button id="btn-salir-cola" class="btn ghost" style="padding:10px 16px;margin-left:10px;display:none">Salir</button>
+                    </div>
+                </div>
+
+                <div id="cola-layout" style="display:grid;grid-template-columns: 1fr 1fr;gap:18px;align-items:start">
+                    <!-- Panel izquierdo -->
+                    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:16px">
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+                            <div class="small-badge">Jugadores en cola: <b id="q-cola-count">0</b></div>
+                            <div class="small-badge">Tiempo estimado: <b id="q-eta">”</b></div>
+                            <div class="small-badge">Estado: <b id="q-state">Esperando</b></div>
+                            <div class="small-badge">Juegos activos: <b id="q-active-matches">0</b></div>
+                        </div>
+
+                        <div style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5">
+                            Buscaremos 10 jugadores con MMR similar y armaremos 2 equipos de 5 equilibrando el MMR total.
+                        </div>
+                    </div>
+
+                    <!-- Panel derecho -->
+                    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:16px">
+                        <div style="font-weight:800;color:#fff;margin-bottom:10px">Jugadores en cola</div>
+                        <div id="q-players" style="display:flex;flex-direction:column;gap:10px">
+                            <!-- rows -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- RECARGAS -->
+            <section id="recargas" class="section">
+                <h2>Recarga tu cuenta</h2>
+                <p>Selecciona un administrador y sigue las instrucciones para recargar.</p>
+
+                <div class="recarga-card">
+                    <div class="recarga-left">
+                        <div class="recarga-qr" id="rec-qr-preview">QR no cargado</div>
+                        <div style="margin-top:10px;color:var(--muted)">Número de contacto:</div>
+                        <div class="recarga-admin" id="rec-wsp-display">+51 9XXXXXXXX</div>
+                    </div>
+
+                    <div class="recarga-info">
+                        <div class="recarga-admin" id="rec-admin-card">
+                            <strong id="rec-admin-name">Administrador</strong>
+                            <div style="color:var(--muted);font-size:13px">Titular: Tu nombre</div>
+                            <div style="margin-top:8px;color:var(--muted);font-size:13px">Límites de recarga: Mínimo S/ 5</div>
+                        </div>
+
+                        <div style="margin-top:12px">
+                            <div class="recarga-steps">
+                                <div><strong>1.</strong> Realiza el pago usando Banca Móvil o Yape.</div>
+                                <div><strong>2.</strong> Envía el comprobante y tu nickname por WhatsApp al administrador.</div>
+                                <div><strong>3.</strong> La recarga se acreditará en menos de 30 minutos.</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:16px; display:flex; gap:10px; align-items:center">
+                            <button class="green-btn" onclick="abrirWhatsApp()">Enviar comprobante por WhatsApp</button>
+                            <div style="color:var(--muted)">Mínimo S/ 5</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top:16px;color:var(--muted);font-size:13px">También puedes enviar tu comprobante en la sección de recargas rápida.</div>
+            </section>
+
+            <!-- PERFIL -->
+            <section id="perfil" class="section">
+                <h2>Mi Perfil</h2>
+                <div id="perfil-contenido" style="max-width:1050px;margin:0 auto;">
+                    <div class="perfil-header" id="perfil-header" style="display:none;">
+                        <div class="perfil-avatar" id="perfil-avatar">
+                            <img src="" alt="Avatar" id="perfil-avatar-img"/>
+                        </div>
+                        <div class="perfil-info">
+                            <h2 id="perfil-nombre">”</h2>
+                            <div class="perfil-steamid" id="perfil-steamid">SteamID: ”</div>
+                            <div class="perfil-stats">
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">MMR</div>
+                                    <div class="perfil-stat-value" id="perfil-mmr">1000</div>
+                                </div>
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">Rango</div>
+                                    <div class="perfil-stat-value" id="perfil-rango">Bronce</div>
+                                </div>
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">Victorias</div>
+                                    <div class="perfil-stat-value" id="perfil-wins">0</div>
+                                </div>
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">Derrotas</div>
+                                    <div class="perfil-stat-value" id="perfil-losses">0</div>
+                                </div>
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">Win Rate</div>
+                                    <div class="perfil-stat-value" id="perfil-winrate">”</div>
+                                </div>
+                                <div class="perfil-stat">
+                                    <div class="perfil-stat-label">Saldo</div>
+                                    <div class="perfil-stat-value" id="perfil-saldo">S/ 0.00</div>
+                                </div>
+                            </div>
+                            <button class="btn-report" onclick="abrirReportePropio()">Reportar</button>
+                            <div class="roles-section">
+                                <div class="roles-title">Roles Principales</div>
+                                <div class="roles-grid" id="roles-grid"></div>
+                                <div class="rol-selected-count" id="rol-selected-count">Seleccionados: 0 / 3</div>
+                                <div style="margin-top:10px;display:flex;gap:10px;">
+                                    <button class="btn-report" id="btn-save-roles" style="display:none">Guardar roles</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="perfil-no-login" style="text-align:center;padding:40px;color:var(--muted)">
+                        Inicia sesión con Steam para ver tu perfil
+                    </div>
+                </div>
+            </section>
+
+            <!-- SETTINGS / VINCULAR STEAM -->
+            <section id="settings" class="section">
+                <h2>Vincular cuenta Steam</h2>
+                <p class="muted">Puedes vincular tu cuenta de Steam para acceder rápidamente y unirte a salas.</p>
+                <div id="settings-area" style="margin-top:12px;max-width:720px">
+                    <div id="settings-not-linked">
+                        <p class="muted">Aún no has vinculado tu cuenta de Steam.</p>
+                        <a class="btn primary" href="/auth/steam">Vincular mi cuenta con Steam</a>
+                    </div>
+                    <div id="settings-linked" style="display:none">
+                        <div style="display:flex;gap:12px;align-items:center">
+                            <div id="settings-avatar" style="width:72px;height:72px;border-radius:8px;background:#071018;display:flex;align-items:center;justify-content:center">AV</div>
+                            <div>
+                                <div style="font-weight:700" id="settings-displayName">Nombre</div>
+                                <div style="color:var(--muted)" id="settings-steamID">SteamID</div>
+                            </div>
+                        </div>
+                        <div style="margin-top:12px">
+                            <button class="btn ghost" onclick="unlinkSteam()">Desvincular / Cerrar sesión</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RANKING -->
+            <section id="ranking" class="section">
+                <h2>Ranking</h2>
+                <div id="ranking-list">Cargando...</div>
+            </section>
+
+            <!-- ADMIN -->
+            <section id="admin" class="section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                    <h2>Panel Admin</h2>
+                    <a href="pages/admin.html" class="btn primary" style="padding:8px 16px;font-size:13px">Abrir Panel Completo â†’</a>
+                </div>
+                <div id="admin-area">
+                    <div class="admin-form">
+                        <label>Nombre del administrador</label>
+                        <input id="admin-name" class="input" placeholder="Yhovanny Paredes" />
+                        <label>Número WhatsApp (+51)</label>
+                        <input id="admin-wsp" class="input" placeholder="998765432" />
+                        <label>Subir QR (Banca móvil)</label>
+                        <input id="admin-qr" type="file" accept="image/*" />
+                        <div style="display:flex;gap:8px;margin-top:8px">
+                            <button class="btn primary" onclick="guardarAdmin()">Guardar</button>
+                            <button class="btn ghost" onclick="cargarAdmin()">Cargar</button>
+                        </div>
+                        <div id="admin-msg" style="color:#a0f0b0;margin-top:8px"></div>
+                    </div>
+                    <div style="margin-top:24px">
+                        <h3>Reportes Pendientes</h3>
+                        <div id="admin-reportes-list" style="margin-top:12px"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Modal de Reporte -->
+        <div class="report-modal" id="report-modal">
+            <div class="report-modal-content">
+                <h3>ðŸš¨ Reportar Usuario</h3>
+                <div id="report-usuario-nombre" style="color:#a0a0a0;margin-bottom:16px"></div>
+                
+                <div class="report-option" onclick="seleccionarReporte('afk', this)">
+                    <span class="report-option-icon">ðŸ˜´</span>
+                    <div class="report-option-text">
+                        <div class="report-option-title">AFK / Desconectado</div>
+                        <div class="report-option-desc">El usuario se desconecta o no juega la partida</div>
+                    </div>
+                </div>
+                
+                <div class="report-option" onclick="seleccionarReporte('trampa', this)">
+                    <span class="report-option-icon">ðŸ”´</span>
+                    <div class="report-option-text">
+                        <div class="report-option-title">Hace Trampa</div>
+                        <div class="report-option-desc">Usa hacks, scripts o ventajas ilegales</div>
+                    </div>
+                </div>
+                
+                <div class="report-option" onclick="seleccionarReporte('smurf', this)">
+                    <span class="report-option-icon">ðŸŽ­</span>
+                    <div class="report-option-text">
+                        <div class="report-option-title">Cuenta Smurf</div>
+                        <div class="report-option-desc">Jugador experimentado en cuenta nueva</div>
+                    </div>
+                </div>
+                
+                <div class="report-option" onclick="seleccionarReporte('otro', this)">
+                    <span class="report-option-icon">âšª</span>
+                    <div class="report-option-text">
+                        <div class="report-option-title">Otro</div>
+                        <div class="report-option-desc">Otro tipo de comportamiento indebido</div>
+                    </div>
+                </div>
+                
+                <textarea class="report-textarea" id="report-descripcion" placeholder="Descripción adicional (opcional)..."></textarea>
+                
+                <div class="report-actions">
+                    <button class="btn-report-cancel" onclick="cerrarReporte()">Cancelar</button>
+                    <button class="btn-report-submit" onclick="enviarReporte()">Enviar Reporte</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Variables globales para reportes
+            let reporteSeleccionado = null;
+            let usuarioAReportar = null;
+            let usuarioActual = null;
+
+            // Navegación SPA
+            document.querySelectorAll('.nav-link').forEach(a => {
+                a.addEventListener('click', () => {
+                    const target = a.getAttribute('data-target');
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById(target).classList.add('active');
+                });
+            });
+
+            // Botones de login
+            document.getElementById('btn-steam').addEventListener('click', () => {
+                window.location.href = '/auth/steam';
+            });
+            document.getElementById('btn-logout').addEventListener('click', () => {
+                window.location.href = '/logout';
+            });
+
+            // Admin settings saved to localStorage so you can set your QR and WSP
+            async function guardarAdmin(){
+                const name = document.getElementById('admin-name').value || 'Administrador';
+                const wsp = document.getElementById('admin-wsp').value || '';
+                const file = document.getElementById('admin-qr').files[0];
+                let qr = null;
+                if (file) qr = await toBase64(file);
+                const obj = { name, wsp, qr };
+                localStorage.setItem('feka_admin', JSON.stringify(obj));
+                document.getElementById('admin-msg').textContent = 'Guardado.';
+                aplicarAdmin(obj);
+            }
+
+            function cargarAdmin(){
+                const raw = localStorage.getItem('feka_admin');
+                if (!raw) { document.getElementById('admin-msg').textContent = 'No hay datos guardados.'; return; }
+                const obj = JSON.parse(raw);
+                document.getElementById('admin-name').value = obj.name || '';
+                document.getElementById('admin-wsp').value = obj.wsp || '';
+                aplicarAdmin(obj);
+                document.getElementById('admin-msg').textContent = 'Cargado.';
+            }
+
+            function aplicarAdmin(obj){
+                document.getElementById('rec-admin-name').textContent = obj.name || 'Administrador';
+                document.getElementById('rec-wsp-display').textContent = obj.wsp ? ('+51 ' + obj.wsp.replace(/^\+?51/, '')) : '+51 9XXXXXXXX';
+                const qrEl = document.getElementById('rec-qr-preview');
+                if (obj.qr) qrEl.innerHTML = `<img src="${obj.qr}" style="max-width:100%; max-height:100%; border-radius:6px"/>`;
+                else qrEl.textContent = 'QR no cargado';
+            }
+
+            function abrirWhatsApp(){
+                const raw = localStorage.getItem('feka_admin');
+                if (!raw) return alert('No hay número de administrador configurado.');
+                const obj = JSON.parse(raw);
+                const wsp = obj.wsp.replace(/[^0-9]/g,'');
+                const text = encodeURIComponent('Hola, quiero enviar comprobante de recarga. Mi nickname es:');
+                const url = `https://wa.me/51${wsp}?text=${text}`;
+                window.open(url, '_blank');
+            }
+
+            function toBase64(file){ return new Promise((ok, rej) => {
+                const r = new FileReader(); r.onload = ()=> ok(r.result); r.onerror = rej; r.readAsDataURL(file);
+            }) }
+
+            async function cargarUsuario() {
+                try {
+                    const res = await fetch('/api/auth/info');
+                    const info = await res.json();
+                    const user = info.dbUser || null;
+                    const profile = info.profile || null;
+                    usuarioActual = user;
+                    
+                    if (user) {
+                        document.getElementById('user-name').textContent = user.username || (profile && profile.displayName) || '”';
+                        document.getElementById('user-steamid').textContent = user.steamID || (profile && (profile.id || (profile._json && profile._json.steamid))) || '”';
+                        document.getElementById('user-mmr').textContent = 'MMR ' + (user.mmr || '”');
+                        document.getElementById('user-saldo').textContent = 'Saldo S/ ' + ((user.saldo||0).toFixed(2));
+                        document.getElementById('btn-steam').style.display = 'none';
+                        document.getElementById('btn-logout').style.display = 'inline-block';
+                        const adminLink = document.getElementById('nav-admin');
+                        if (info.dbUser && info.dbUser.es_admin) {
+                            adminLink.style.display = 'inline-block';
+                            cargarReportesAdmin();
+                        } else {
+                            adminLink.style.display = 'none';
+                        }
+                    } else {
+                        document.getElementById('user-name').textContent = '”';
+                        document.getElementById('user-steamid').textContent = '”';
+                        document.getElementById('user-mmr').textContent = 'MMR ”';
+                        document.getElementById('user-saldo').textContent = 'Saldo S/ 0.00';
+                        document.getElementById('btn-steam').style.display = 'inline-block';
+                        document.getElementById('btn-logout').style.display = 'none';
+                        document.getElementById('nav-admin').style.display = 'none';
+                    }
+                    // Update settings panel
+                    updateSettingsPanel(info);
+                    // Update perfil
+                    updatePerfil(info);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+
+            function updatePerfil(info) {
+                const profile = info.profile || null;
+                const dbUser = info.dbUser || null;
+                
+                if (!profile && !dbUser) {
+                    document.getElementById('perfil-header').style.display = 'none';
+                    document.getElementById('perfil-no-login').style.display = 'block';
+                    return;
+                }
+                
+                document.getElementById('perfil-header').style.display = 'flex';
+                document.getElementById('perfil-no-login').style.display = 'none';
+                
+                const name = (dbUser && (dbUser.username)) || (profile && profile.displayName) || 'Usuario';
+                const steamid = (dbUser && dbUser.steamID) || (profile && (profile.id || (profile._json && profile._json.steamid))) || '';
+                
+                document.getElementById('perfil-nombre').textContent = name;
+                document.getElementById('perfil-steamid').textContent = 'SteamID: ' + steamid;
+                
+                const avatarUrl = profile && (profile._json && (profile._json.avatarfull || profile._json.avatar)) || null;
+                if (avatarUrl) {
+                    document.getElementById('perfil-avatar-img').src = avatarUrl;
+                    document.getElementById('perfil-avatar-img').style.display = 'block';
+                    const placeholder = document.getElementById('perfil-avatar-placeholder');
+                    if (placeholder) placeholder.style.display = 'none';
+                } else {
+                    document.getElementById('perfil-avatar-img').style.display = 'none';
+                    const initials = (name||'').trim().slice(0,2).toUpperCase();
+                    const placeholder = document.getElementById('perfil-avatar-placeholder') || (() => {
+                        const el = document.createElement('div');
+                        el.id = 'perfil-avatar-placeholder';
+                        el.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 30% 20%, rgba(255,45,0,0.35), #0A0A0A 60%);color:#e6e6e6;font-weight:800;letter-spacing:0.5px';
+                        document.getElementById('perfil-avatar').appendChild(el);
+                        return el;
+                    })();
+                    placeholder.style.display = 'flex';
+                    placeholder.innerHTML = '<div style="font-size:38px;opacity:0.95;line-height:1">' + (initials || 'US') + '</div><div style="margin-top:6px;font-size:13px;color:#FF2D00;font-weight:700">FEKA</div>';
+                }
+                
+                document.getElementById('perfil-mmr').textContent = dbUser?.mmr || '1000';
+                document.getElementById('perfil-rango').textContent = calcularRango(dbUser?.mmr || 1000);
+                document.getElementById('perfil-wins').textContent = dbUser?.wins || '0';
+                document.getElementById('perfil-losses').textContent = dbUser?.losses || '0';
+                const wins = dbUser?.wins || 0;
+                const losses = dbUser?.losses || 0;
+                const winrate = (wins + losses) > 0 ? ((wins / (wins + losses)) * 100).toFixed(1) + '%' : '”';
+                document.getElementById('perfil-winrate').textContent = winrate;
+                document.getElementById('perfil-saldo').textContent = 'S/ ' + ((dbUser?.saldo || 0).toFixed(2));
+                
+                renderRoles(dbUser);
+            }
+            
+            function renderRoles(dbUser) {
+                const grid = document.getElementById('roles-grid');
+                const countEl = document.getElementById('rol-selected-count');
+                const saveBtn = document.getElementById('btn-save-roles');
+                if (!grid) return;
+                const roles = [
+                  { key: 'carry', label: 'Carry', pos: 'Pos 1', pct: 35 },
+                  { key: 'mid', label: 'Mid Lane', pos: 'Pos 2', pct: 25 },
+                  { key: 'offlane', label: 'Offlane', pos: 'Pos 3', pct: 20 },
+                  { key: 'soft_support', label: 'Soft Support', pos: 'Pos 4', pct: 12 },
+                  { key: 'hard_support', label: 'Hard Support', pos: 'Pos 5', pct: 8 }
+                ];
+                const saved = (dbUser && dbUser.roles ? dbUser.roles.split(',') : []);
+                let selected = roles.filter(r => saved.includes(r.key)).map(r => r.key);
+
+                const render = () => {
+                  grid.innerHTML = roles.map(r => {
+                    const isSel = selected.includes(r.key);
+                    const disabled = !isSel && selected.length >= 3;
+                    return `
+                      <div class="rol-card${isSel ? ' selected' : ''}" data-role="${r.key}" style="${disabled ? 'opacity:0.55;cursor:not-allowed;' : ''}">
+                        <div class="rol-name">${r.label}</div>
+                        <div class="rol-pos">${r.pos}</div>
+                        <div class="rol-bar"><div class="rol-bar-fill" style="width:${r.pct}%"></div></div>
+                      </div>
+                    `;
+                  }).join('');
+                  countEl.textContent = 'Seleccionados: ' + selected.length + ' / 3';
+                  saveBtn.style.display = selected.length ? 'inline-block' : 'none';
+                };
+
+                grid.onclick = (e) => {
+                  const card = e.target.closest('.rol-card');
+                  if (!card) return;
+                  const key = card.dataset.role;
+                  if (selected.includes(key)) {
+                    selected = selected.filter(k => k !== key);
+                  } else if (selected.length < 3) {
+                    selected = [...selected, key];
+                  }
+                  render();
+                };
+
+                saveBtn.onclick = async () => {
+                  if (!selected.length) return;
+                  if (!confirm('¿Guardar estos roles como tus principales?')) return;
+                  try {
+                    const res = await fetch('/api/perfil/' + encodeURIComponent((usuarioActual && usuarioActual.steamID) || '') + '/roles', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ roles: selected })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Error guardando roles');
+                    alert('Roles actualizados');
+                    if (usuarioActual && usuarioActual.steamID) {
+                      const info = await (await fetch('/api/auth/info')).json();
+                      updatePerfil(info);
+                    }
+                  } catch (err) {
+                    alert(err.message || 'No se pudo guardar');
+                  }
+                };
+
+                render();
+            }
+
+            function calcularRango(mmr) {
+                if (mmr >= 2000) return 'Diamante';
+                if (mmr >= 1500) return 'Platino';
+                if (mmr >= 1200) return 'Oro';
+                if (mmr >= 900) return 'Plata';
+                if (mmr >= 600) return 'Bronce';
+                return 'Madera';
+            }
+
+            function updateSettingsPanel(info){
+                const profile = info.profile || null;
+                const dbUser = info.dbUser || null;
+                if (!profile && !dbUser){
+                    document.getElementById('settings-not-linked').style.display = 'block';
+                    document.getElementById('settings-linked').style.display = 'none';
+                    return;
+                }
+                document.getElementById('settings-not-linked').style.display = 'none';
+                document.getElementById('settings-linked').style.display = 'block';
+                const name = (dbUser && (dbUser.username)) || (profile && profile.displayName) || 'Usuario';
+                const steamid = (dbUser && dbUser.steamID) || (profile && (profile.id || (profile._json && profile._json.steamid))) || '';
+                document.getElementById('settings-displayName').textContent = name;
+                document.getElementById('settings-steamID').textContent = steamid;
+                const avatarEl = document.getElementById('settings-avatar');
+                const avatarUrl = profile && (profile._json && (profile._json.avatarfull || profile._json.avatar)) || null;
+                if (avatarUrl) avatarEl.innerHTML = `<img src="${avatarUrl}" style="width:72px;height:72px;border-radius:6px;object-fit:cover"/>`;
+                else avatarEl.textContent = (name||'U').charAt(0);
+            }
+
+            async function unlinkSteam(){
+                try{
+                    const res = await fetch('/api/auth/unlink',{ method:'POST' });
+                    const j = await res.json();
+                    if (j.success){
+                        cargarUsuario();
+                        alert('Sesión cerrada.');
+                    } else alert('No se pudo desvincular');
+                }catch(e){console.error(e); alert('Error al desvincular');}
+            }
+
+            function initHeroSlider() {
+                const slides = Array.from(document.querySelectorAll('.hero-slide'));
+                const indicators = Array.from(document.querySelectorAll('.slide-indicator'));
+                let activeIndex = 0;
+                function setActive(index) {
+                    slides.forEach((slide, idx) => slide.classList.toggle('active', idx === index));
+                    indicators.forEach((dot, idx) => dot.classList.toggle('active', idx === index));
+                    activeIndex = index;
+                }
+                indicators.forEach(dot => {
+                    dot.addEventListener('click', () => setActive(Number(dot.dataset.index)));
+                });
+                setInterval(() => {
+                    const nextIndex = (activeIndex + 1) % slides.length;
+                    setActive(nextIndex);
+                }, 10000);
+            }
+
+
+            async function cargarRanking() {
+              const list = document.getElementById('ranking-list');
+              list.innerHTML = 'Cargando...';
+              try {
+                const res = await fetch('/api/ranking');
+                const data = await res.json();
+                if (!Array.isArray(data) || !data.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Sin jugadores aún</div>'; return; }
+                list.innerHTML = '<div class="ranking-wrap">' + data.map((u, i) => {
+                  const top = i < 3 ? 'highlight' : '';
+                  const wr = ((u.wins + u.losses) > 0 ? ((u.wins / (u.wins + u.losses)) * 100).toFixed(1) + '%' : '—');
+                  const mes = (Number(u.mmr_mes) >= 0 ? '+' : '') + Number(u.mmr_mes);
+                  return `<div class="rank-card ${top}">
+                    <div class="rank-index">${i + 1}</div>
+                    <div class="rank-body">
+                      <div class="rank-name">${escapeHtml(u.username || u.steamID)}</div>
+                      <div class="rank-meta"><span>${escapeHtml(u.rank || '')}</span><span>${wr} WR</span></div>
+                    </div>
+                    <div class="rank-metrics">
+                      <div class="rank-metric"><div class="rank-metric-label">MMR</div><div class="rank-metric-value">${escapeHtml(String(u.mmr))}</div></div>
+                      <div class="rank-metric"><div class="rank-metric-label">Mes</div><div class="rank-metric-value">${escapeHtml(mes)}</div></div>
+                    </div>
+                  </div>`;
+                }).join('') + '</div>';
+              } catch { list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Error cargando ranking</div>'; }
+            }
+
+            async function cargarHomeRanking() {
+              const list = document.getElementById('home-ranking-list');
+              if (!list) return;
+              try {
+                const res = await fetch('/api/ranking');
+                const data = await res.json();
+                if (!Array.isArray(data) || !data.length) {
+                  list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">Sin jugadores aún</div>';
+                  return;
+                }
+                const top = data.slice(0, 100);
+                list.innerHTML = '<div class="home-rank-list">' + top.map((u, i) => {
+                  const pos = i + 1;
+                  let medal = '';
+                  if (pos === 1) medal = 'gold ';
+                  else if (pos === 2) medal = 'silver ';
+                  else if (pos === 3) medal = 'bronze ';
+                  const avatarUrl = u.avatar || '';
+                  const avatar = avatarUrl
+                    ? `<img class="rank-avatar" src="${avatarUrl}" alt="${escapeHtml(u.username || '')}" onerror="this.style.display='none'"/>`
+                    : `<div class="rank-avatar" style="display:flex;align-items:center;justify-content:center;color:#FF2D00;font-weight:900;font-size:14px">${(u.username || 'U').slice(0,2).toUpperCase()}</div>`;
+                  return `
+                    <div class="home-rank-card ${medal}">
+                      <div class="rank-pos">#${pos}</div>
+                      ${avatar}
+                      <div class="rank-body">
+                        <div class="rank-name">${escapeHtml(u.username || u.steamID)}</div>
+                        <div class="rank-meta">${escapeHtml(u.rank || '')}</div>
+                      </div>
+                      <div class="rank-metrics">
+                        <div class="rank-metric">
+                          <div class="rank-metric-label">MMR</div>
+                          <div class="rank-metric-value">${escapeHtml(String(u.mmr))}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('') + '</div>';
+              } catch {
+                list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">Error cargando ranking</div>';
+              }
+            }
+
+            function escapeHtml(text) {
+              const div = document.createElement('div');
+              div.textContent = text;
+              return div.innerHTML;
+            }
+
+            setInterval(() => {
+              if (document.getElementById('home') && document.getElementById('home').classList.contains('active')) {
+                cargarHomeRanking();
+              }
+            }, 10000);
+
+            function initHome() {
+              cargarHomeRanking();
+            }
+            async function cargarSalas() {
+                try {
+                    const res = await fetch('/api/salas');
+                    const salas = await res.json();
+                    const container = document.getElementById('salas-container');
+                    container.innerHTML = salas.map(s=>{
+
+const canJoin = s.participantes < s.limite && s.estado === 'disponible';
+                    const isMixta = (s.nombre === 'Mixta Liga');
+
+                    const resultButton = s.estado === 'en-juego' ? `<button class="btn primary" onclick="abrirResultado(${s.id})">Enviar resultado</button>` : '';
+                    const joinButton = canJoin ? `<button class="btn primary" onclick="unirme(${s.id})">Entrar</button>` : '';
+
+                    const readyHint = (s.nombre === 'Mixta Liga')
+                      ? '<div style="margin-top:6px;color:var(--muted);font-size:12px">Matchmaking automático</div>'
+                      : '';
+
+
+                        return `
+                        <div class="room-card" id="sala-${s.id}">
+                            <h3>${s.nombre}</h3>
+                            <div class="room-meta">Entrada: S/ ${s.entrada} &nbsp;â€¢&nbsp; Premio: S/ ${s.premio} &nbsp;â€¢&nbsp; ${(s.estado === 'disponible' ? 'Disponible' : s.estado === 'en-juego' ? 'En juego' : 'Finalizada')}</div>
+
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+                                <div style="color:var(--muted);font-size:13px" id="sala-${s.id}-count">Jugadores 0/10</div>
+                                <div class="room-actions" id="sala-${s.id}-actions">
+                                    ${joinButton}
+                                    ${resultButton}
+                                    ${isMixta ? `<button class="btn" style="margin-left:8px;display:none" onclick="ponerListo(${s.id})">LISTO</button>` : ''}
+                                </div>
+                            </div>
+
+                            ${readyHint}
+
+                            <div style="margin-top:12px;">
+                              <div style="font-weight:800;color:#fff;margin-bottom:8px;">Jugadores en la sala</div>
+                              <div id="sala-${s.id}-avatars" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;"></div>
+                            </div>
+
+                            <div id="sala-${s.id}-participants" style="margin-top:12px"></div>
+                        </div>
+                        `}).join('');
+                        salas.forEach(s => renderParticipants(s.id));
+                } catch (err) { console.error('Error cargando salas', err); }
+            }
+
+async function unirme(id){
+                try {
+                    const res = await fetch(`/api/salas/${id}/join`, { method: 'POST' });
+                    let bodyText = '';
+                    try {
+                      const contentType = res.headers.get('content-type') || '';
+                      if (contentType.includes('application/json')) {
+                        const j = await res.json();
+                        if (!res.ok) {
+                          return alert(`Error al unirse (HTTP ${res.status})\n${j.error ? j.error : JSON.stringify(j)}`);
+                        }
+                      } else {
+                        bodyText = await res.text();
+                        if (!res.ok) {
+                          return alert(`Error al unirse (HTTP ${res.status})\n${bodyText || '(sin body)'}`);
+                        }
+                      }
+                    } catch (e) {
+                      // no-parse
+                    }
+
+                    // si fue ok, refrescar UI
+                    renderParticipants(id);
+                    cargarSalas();
+                } catch (err) {
+                    console.error(err);
+                    alert('Error al unirse: ' + (err?.message || err));
+                }
+            }
+
+
+            async function salirSala(id){
+                try{
+                  const res = await fetch(`/api/salas/${id}/leave`, { method:'POST' });
+                  const j = await res.json();
+                  if(!res.ok) return alert(j.error || 'No se pudo salir');
+                  renderParticipants(id);
+                  cargarSalas();
+                  alert(`Listo, te devolvimos S/ ${(j.refunded||0).toFixed(2)}`);
+                }catch(e){ console.error(e); alert('Error al salir'); }
+            }
+
+
+            function abrirApostar(id){ alert('El sistema ahora deduce tu saldo cuando entras a la sala.'); }
+
+            async function ponerListo(id){
+                try{
+                    const res = await fetch(`/api/salas/${id}/ready`, { method:'POST' });
+                    const j = await res.json();
+                    if(!res.ok) return alert(j.error || 'Error');
+                    alert('Listo. Espera confirmación...');
+                    cargarSalas();
+                }catch(e){ console.error(e); alert('Error'); }
+            }
+
+            function abrirCrearSala(){
+
+                const nombre = prompt('Nombre de la sala (ej: Mixta Liga):');
+                if (!nombre) return;
+
+                const entrada = prompt('Entrada (11 o 3):', '11');
+                const parsedEntrada = Number(entrada);
+                const finalEntrada = (parsedEntrada === 3 || parsedEntrada === 11) ? parsedEntrada : 3;
+
+                const ganancia = prompt('Ganancia/Prize (20 o 5):', finalEntrada === 11 ? '20' : '5');
+                const parsedGanancia = Number(ganancia);
+                const finalGanancia = (parsedGanancia === 5 || parsedGanancia === 20) ? parsedGanancia : (finalEntrada === 11 ? 20 : 5);
+
+                // Para este flujo, limit fijo 20 (límite de Mixta Liga) es lo que pide tu lógica
+                const limite = 20;
+
+                fetch('/api/salas/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nombre, entrada: finalEntrada, limite, ganancia: finalGanancia })
+                }).then(r => r.json()).then(data => {
+                    if (!data.id) return alert(data.error || 'Error creando sala');
+                    cargarSalas();
+                    alert('Sala creada. Premio: S/ ' + data.premio);
+                }).catch(() => alert('Error creando sala'));
+            }
+
+
+            function abrirResultado(id){
+                window.selectedSalaResult = id;
+                document.getElementById('result-team').value = 'A';
+                document.getElementById('result-file').value = '';
+                const modal = document.getElementById('result-modal');
+                modal.style.display = 'flex';
+            }
+
+            async function enviarResultado(){
+                const fileInput = document.getElementById('result-file');
+                const team = document.getElementById('result-team').value;
+                if (!fileInput.files.length) return alert('Selecciona un comprobante o captura');
+                const file = fileInput.files[0];
+                const base64 = await toBase64(file);
+                const salaId = window.selectedSalaResult;
+                if (!salaId) return alert('Sala inválida');
+
+                const res = await fetch('/api/results/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ salaId, equipo: team, fileName: file.name, fileData: base64 })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    cerrarResultadoModal();
+                } else {
+                    alert(data.error || 'No se pudo enviar el resultado');
+                }
+            }
+
+            function cerrarResultadoModal(){
+                document.getElementById('result-modal').style.display = 'none';
+            }
+
+            async function cargarSliderImages() {
+                try {
+                    const res = await fetch('/api/slider-images');
+                    if (!res.ok) return;
+                    const images = await res.json();
+                    if (!images.length) return;
+                    const slider = document.getElementById('hero-slider');
+                    slider.innerHTML = images.map((img, index) => `
+                        <div class="hero-slide${index === 0 ? ' active' : ''}" style="background-image:url('${img.file_data}')">
+                            <div class="slide-caption">${img.file_name}</div>
+                        </div>
+                    `).join('') + `
+                    <div class="slide-indicators">
+                        ${images.map((_, idx) => `<span class="slide-indicator${idx === 0 ? ' active' : ''}" data-index="${idx}"></span>`).join('')}
+                    </div>`;
+                    initHeroSlider();
+                } catch (err) {
+                    console.error('Error cargando slider', err);
+                }
+            }
+
+            function verPerfil(steamID){
+                // Reutilizamos el modal de perfil del panel admin usando fetch /api/perfil
+                // (Modal simple dentro del Home)
+                let modal = document.getElementById('perfil-modal');
+                if (!modal){
+                    modal = document.createElement('div');
+                    modal.id = 'perfil-modal';
+                    modal.style.position = 'fixed';
+                    modal.style.inset = '0';
+                    modal.style.background = 'rgba(0,0,0,0.8)';
+                    modal.style.zIndex = '2000';
+                    modal.style.display = 'flex';
+                    modal.style.alignItems = 'center';
+                    modal.style.justifyContent = 'center';
+                    modal.innerHTML = `
+                        <div style="background:#111;border:1px solid #1a1a1a;border-radius:14px;max-width:520px;width:92%;padding:20px;">
+                            <div style="display:flex;gap:16px;align-items:center;">
+                            <div style="width:96px;height:96px;border-radius:50%;border:4px solid rgba(255,255,255,0.95);box-shadow:0 0 0 1px rgba(255,255,255,0.12), 0 0 18px rgba(255,255,255,0.10);overflow:hidden;flex-shrink:0;background:#0a0a0a">
+                                    <img id="perfil-modal-avatar" src="" style="width:100%;height:100%;object-fit:cover"/>
+                                </div>
+
+                                <div>
+                                    <div id="perfil-modal-name" style="font-weight:800;color:#fff;font-size:18px;margin-bottom:6px">Cargando...</div>
+                                    <div id="perfil-modal-steamid" style="color:#a0a0a0;font-size:13px">SteamID</div>
+                                    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                                        <span style="background:#1a1a1a;border:1px solid #333;color:#06bcdc;padding:6px 10px;border-radius:10px">MMR: <b id="perfil-modal-mmr">-</b></span>
+                                        <span style="background:#1a1a1a;border:1px solid #333;color:#fff;padding:6px 10px;border-radius:10px">Wins: <b id="perfil-modal-wins">-</b></span>
+                                        <span style="background:#1a1a1a;border:1px solid #333;color:#fff;padding:6px 10px;border-radius:10px">Losses: <b id="perfil-modal-losses">-</b></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="margin-top:16px;color:#fff;font-size:13px;display:flex;justify-content:flex-end;">
+                                <button class="btn" style="padding:10px 16px;border-radius:10px;background:#2d3748;color:#fff;border:0;cursor:pointer" onclick="document.getElementById('perfil-modal').remove()">Cerrar</button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                }
+
+                modal.style.display = 'flex';
+                fetch('/api/perfil/' + encodeURIComponent(steamID))
+                    .then(r => r.json())
+                    .then(u => {
+                        document.getElementById('perfil-modal-name').textContent = u.username || steamID;
+                        document.getElementById('perfil-modal-steamid').textContent = 'SteamID: ' + steamID;
+                        document.getElementById('perfil-modal-mmr').textContent = u.mmr ?? '-';
+                        document.getElementById('perfil-modal-wins').textContent = u.wins ?? '0';
+                        document.getElementById('perfil-modal-losses').textContent = u.losses ?? '0';
+                        document.getElementById('perfil-modal-avatar').src = u.avatar || '';
+                    })
+                    .catch(() => {
+                        document.getElementById('perfil-modal-name').textContent = steamID;
+                    });
+            }
+
+async function renderParticipants(id){
+                try {
+                    const stateRes = await fetch(`/api/salas/${id}/state`);
+                    const state = await stateRes.json();
+
+                    const container = document.getElementById(`sala-${id}-participants`);
+                    const avatarsEl = document.getElementById(`sala-${id}-avatars`);
+                    const countEl = document.getElementById(`sala-${id}-count`);
+                    const actionsEl = document.getElementById(`sala-${id}-actions`);
+                    if (!avatarsEl || !countEl) return;
+
+                    const currentCount = state?.colaCount ?? 0;
+                    const limite = state?.sala?.limite ?? 10;
+                    countEl.textContent = `Jugadores ${currentCount}/${limite}`;
+
+                    const miSteamID = usuarioActual?.steamID;
+                    const match = state?.match;
+
+                    // SALIR solo aparece cuando match está ACTIVO armando equipos
+                    const showSalir = !!(match && match.estado === 'activo' && miSteamID);
+                    const existingSalirBtn = document.getElementById(`salir-btn-${id}`);
+                    if (showSalir) {
+                      if (!existingSalirBtn) {
+                        const btn = document.createElement('button');
+                        btn.id = `salir-btn-${id}`;
+                        btn.className = 'btn';
+                        btn.style.marginLeft = '8px';
+                        btn.textContent = 'Salir';
+                        btn.onclick = () => salirSala(id);
+                        actionsEl?.appendChild(btn);
+                      }
+                    } else {
+                      existingSalirBtn?.remove();
+                    }
+
+                    // Para el roster: si ya hay equipos_armados mostramos teamA+teamB.
+                    // Si está activo, el backend aún no devuelve lista completa; entonces usamos un render “vacío” (pero el avatar-grid debe mostrar el roster real).
+                    // Como en tu código actual el state no trae cola jugadores, aquí usamos el contenedor participantes solo cuando equipos_armados.
+                    let participantes = [];
+                    if (match && match.estado === 'equipos_armados') {
+                      participantes = [ ...(match.teamA||[]), ...(match.teamB||[]) ];
+                    }
+
+                    // avatars debajo del contador: mostramos participantes si existen, si no mostramos placeholders.
+                    if (participantes.length) {
+                      avatarsEl.innerHTML = participantes.map(p => {
+                        const avatarUrl = p.avatar || '';
+                        return `
+                          <div style="width:48px;height:48px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.18);background:#071010;display:flex;align-items:center;justify-content:center;">
+                            ${avatarUrl
+                              ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')">`
+                              : `<div style="font-weight:800;color:#666" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
+                          </div>
+                        `;
+                      }).join('');
+                    } else {
+                      const placeholders = Array.from({length:10}).map((_,i)=>`<div key="${i}" style="width:48px;height:48px;border-radius:12px;border:1px dashed rgba(255,255,255,0.12);background:rgba(255,255,255,0.03);"></div>`).join('');
+                      avatarsEl.innerHTML = placeholders;
+                    }
+
+                    if (!container) return;
+                    // Mostrar estado del matchmaking en base al backend
+                    if (match?.estado === 'activo') {
+                      container.innerHTML = `
+                        <div style="color:var(--muted)">Emparejando… (faltan ${Math.max(0, 10 - (state?.colaCount ?? 0))} para confirmar)</div>
+                      `;
+                      // Mostrar placeholders si no hay roster aún
+                      return;
+                    }
+
+                    if (match?.estado === 'confirmando_15s') {
+                      const secs = match.readySecondsRemaining ?? 0;
+                      container.innerHTML = `
+                        <div style="color:var(--muted)">Confirmación: ${secs}s</div>
+                      `;
+                      return;
+                    }
+
+                    if (!participantes.length) {
+                      container.innerHTML = '<div style="color:var(--muted)">Matchmaking ” espera a que se armen equipos</div>';
+                      return;
+                    }
+
+
+                    container.innerHTML = participantes.map(p => {
+                        const esYo = miSteamID && (p.steamID === miSteamID);
+                        const avatarUrl = p.avatar || null;
+                        const avatarHTML = avatarUrl
+                            ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')">`
+                            : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#666;background:#1a1a1a" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`;
+                        const reportButton = !esYo
+                            ? `<button class="btn-report-small" onclick="abrirReporteUsuario('${p.steamID}', '${p.username}')">ðŸš¨</button>`
+                            : '';
+
+                        return `
+                        <div class="participante-item" ${esYo ? 'style="background:rgba(6,188,220,0.1);padding:10px;margin:-10px 0;border-radius:8px"' : ''}>
+                            <div class="participante-avatar">
+                                ${avatarHTML}
+                            </div>
+                            <div class="participante-info">
+                                <div class="participante-nombre">${p.username}${esYo ? ' (Tú)' : ''}</div>
+                                <div class="participante-mmr">MMR: ${p.mmr}</div>
+                            </div>
+                            ${reportButton}
+                        </div>
+                        `;
+                    }).join('');
+                } catch (err) { console.error('Error render participants', err); }
+            }
+
+
+            // Sistema de Reportes
+            function abrirReporteUsuario(steamID, username) {
+                usuarioAReportar = { steamID, username };
+                document.getElementById('report-usuario-nombre').textContent = `Reportando a: ${username}`;
+                document.getElementById('report-modal').classList.add('active');
+                reporteSeleccionado = null;
+                document.querySelectorAll('.report-option').forEach(o => o.classList.remove('selected'));
+                document.getElementById('report-descripcion').value = '';
+            }
+
+            function abrirReportePropio() {
+                if (!usuarioActual) return alert('Debes iniciar sesión');
+                usuarioAReportar = { steamID: usuarioActual.steamID, username: usuarioActual.username };
+                document.getElementById('report-usuario-nombre').textContent = `Reportando a: ${usuarioActual.username} (a ti mismo)`;
+                document.getElementById('report-modal').classList.add('active');
+                reporteSeleccionado = null;
+                document.querySelectorAll('.report-option').forEach(o => o.classList.remove('selected'));
+                document.getElementById('report-descripcion').value = '';
+            }
+
+            function cerrarReporte() {
+                document.getElementById('report-modal').classList.remove('active');
+                usuarioAReportar = null;
+                reporteSeleccionado = null;
+            }
+
+            function seleccionarReporte(tipo, elemento) {
+                reporteSeleccionado = tipo;
+                document.querySelectorAll('.report-option').forEach(o => o.classList.remove('selected'));
+                elemento.classList.add('selected');
+            }
+
+            async function enviarReporte() {
+                if (!usuarioAReportar) return;
+                if (!reporteSeleccionado) return alert('Selecciona un tipo de reporte');
+                
+                const descripcion = document.getElementById('report-descripcion').value;
+                
+                try {
+                    const res = await fetch('/api/reportes/crear', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            reportadoSteamID: usuarioAReportar.steamID,
+                            tipo: reporteSeleccionado,
+                            descripcion: descripcion || null
+                        })
+                    });
+                    
+                    const data = await res.json();
+                    if (res.ok) {
+                        alert('âœ… ' + (data.message || 'Reporte enviado correctamente'));
+                        cerrarReporte();
+                    } else {
+                        alert('âŒ ' + (data.error || 'Error al enviar reporte'));
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('âŒ Error de conexión');
+                }
+            }
+
+            async function cargarReportesAdmin() {
+                try {
+                    const res = await fetch('/api/admin/reportes');
+                    if (!res.ok) return;
+                    const reportes = await res.json();
+                    const container = document.getElementById('admin-reportes-list');
+                    
+                    if (!reportes.length) {
+                        container.innerHTML = '<div style="color:var(--muted)">No hay reportes pendientes</div>';
+                        return;
+                    }
+                    
+                    container.innerHTML = reportes.map(r => `
+                        <div style="background:#1a1a1a;padding:16px;border-radius:8px;margin-bottom:12px;border:1px solid #333">
+                            <div style="display:flex;justify-content:space-between;align-items:start">
+                                <div>
+                                    <div style="font-weight:700;color:#fff">${r.reportado_nombre}</div>
+                                    <div style="color:var(--muted);font-size:13px">Reportado por: ${r.reportante_nombre}</div>
+                                    <div style="color:var(--muted);font-size:13px;margin-top:4px">Tipo: ${r.tipo.toUpperCase()}</div>
+                                    ${r.descripcion ? `<div style="color:var(--muted);font-size:13px;margin-top:4px">"${r.descripcion}"</div>` : ''}
+                                </div>
+                                <div style="display:flex;gap:8px">
+                                    <button class="btn-report-small" style="background:#06bcdc;color:#0d1117;border-color:#06bcdc" onclick="aprobarReporte(${r.id})">âœ“ Aprobar</button>
+                                    <button class="btn-report-small" onclick="rechazarReporte(${r.id})">âœ• Rechazar</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) {
+                    console.error('Error cargando reportes:', err);
+                }
+            }
+
+            async function aprobarReporte(reporteId) {
+                if (!confirm('¿Aprobar este reporte?')) return;
+                try {
+                    const res = await fetch('/api/admin/reportes/aprobar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reporteId })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        alert('âœ… ' + (data.message || 'Reporte aprobado'));
+                        cargarReportesAdmin();
+                    } else {
+                        alert('âŒ ' + (data.error || 'Error'));
+                    }
+                } catch (err) {
+                    alert('âŒ Error de conexión');
+                }
+            }
+
+            async function rechazarReporte(reporteId) {
+                if (!confirm('¿Rechazar este reporte?')) return;
+                try {
+                    const res = await fetch('/api/admin/reportes/rechazar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ reporteId })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        alert('âœ… ' + (data.message || 'Reporte rechazado'));
+                        cargarReportesAdmin();
+                    } else {
+                        alert('âŒ ' + (data.error || 'Error'));
+                    }
+                } catch (err) {
+                    alert('âŒ Error de conexión');
+                }
+            }
+
+            async function cargarTituloInicio() {
+                try {
+                    const res = await fetch('/api/site/home-title');
+                    const data = await res.json();
+                    if (data && data.value) {
+                        const heading = document.getElementById('home-heading');
+                        if (heading) heading.textContent = data.value;
+                        const bt = document.getElementById('home-browser-title');
+                        if (bt) bt.textContent = data.value;
+                    }
+                } catch (e) {
+                    // no-op
+                }
+            }
+
+            // Inicializar
+            // ===== COLA GLOBAL 5v5 (UI) =====
+            const COLA_SALA_ID = 2; // backend: Ranked 5v5 (matchmaking automático por 10)
+            let colaPolling = null;
+
+            function renderColaJugador(p, isMe) {
+                const avatarUrl = p.avatar || '';
+                return `
+                  <div class="participante-item" style="border-top:none;">
+                    <div class="participante-avatar" style="width:48px;height:48px;border-radius:12px;">
+                      ${avatarUrl ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#666;background:#1a1a1a" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
+                    </div>
+                    <div class="participante-info">
+                      <div class="participante-nombre">${p.username}${isMe ? ' (Tú)' : ''}</div>
+                      <div class="participante-mmr">MMR: ${p.mmr}</div>
+                    </div>
+                  </div>
+                `;
+            }
+
+            function renderEquipos(match) {
+                const teamA = match.teamA || [];
+                const teamB = match.teamB || [];
+                const q = document.getElementById('q-players');
+
+                const fmtTeam = (team, title, color) => {
+                    return `
+                      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.16);border-radius:16px;padding:14px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                          <div style="font-weight:900;color:#fff;">${title}</div>
+                          <div style="color:rgba(224,224,224,0.9);font-size:12px;">MMR prom: <b style="color:${color}">${(match.mmrAvgA ?? 0).toFixed ? '' : ''}</b></div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                          ${team.map(p => {
+                            const avatarUrl = p.avatar || '';
+                            return `
+                              <div style="display:flex;align-items:center;gap:12px;">
+                                <div style="width:44px;height:44px;border-radius:12px;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;">
+                                  ${avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;" onclick="verPerfil('${p.steamID}')" />` : `<div style="font-weight:900;color:#666" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
+                                </div>
+                                <div style="flex:1;">
+                                  <div style="color:#fff;font-weight:800;">${p.username}</div>
+                                  <div style="color:rgba(224,224,224,0.75);font-size:12px;">MMR: ${p.mmr}</div>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                };
+
+                const teamAW = (match.mmrAvgA ?? null);
+                const teamBW = (match.mmrAvgB ?? null);
+
+                q.innerHTML = `
+                  <div style="display:grid;grid-template-columns:1fr;gap:14px;">
+                    <div style="text-align:center;">
+                      <div style="font-weight:900;color:#fff;font-size:14px;">PARTIDA LISTA</div>
+                      <div style="margin-top:8px;font-size:34px;font-weight:1000;color:#06bcdc;letter-spacing:2px;">VS</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;">
+                      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.16);border-radius:16px;padding:14px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                          <div style="font-weight:900;color:#fff;">Equipo A</div>
+                          <div style="color:rgba(224,224,224,0.9);font-size:12px;">MMR prom: <b style="color:#92a825">${teamAW==null?'-':Number(teamAW).toFixed(1)}</b></div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                          ${teamA.map(p => {
+                            const avatarUrl = p.avatar || '';
+                            return `
+                              <div style="display:flex;align-items:center;gap:12px;">
+                                <div style="width:44px;height:44px;border-radius:12px;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;">
+                                  ${avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;" onclick="verPerfil('${p.steamID}')" />` : `<div style="font-weight:900;color:#666" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
+                                </div>
+                                <div style="flex:1;">
+                                  <div style="color:#fff;font-weight:800;">${p.username}</div>
+                                  <div style="color:rgba(224,224,224,0.75);font-size:12px;">MMR: ${p.mmr}</div>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+
+                      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.16);border-radius:16px;padding:14px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                          <div style="font-weight:900;color:#fff;">Equipo B</div>
+                          <div style="color:rgba(224,224,224,0.9);font-size:12px;">MMR prom: <b style="color:#c23c2a">${teamBW==null?'-':Number(teamBW).toFixed(1)}</b></div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                          ${teamB.map(p => {
+                            const avatarUrl = p.avatar || '';
+                            return `
+                              <div style="display:flex;align-items:center;gap:12px;">
+                                <div style="width:44px;height:44px;border-radius:12px;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;">
+                                  ${avatarUrl ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;" onclick="verPerfil('${p.steamID}')" />` : `<div style="font-weight:900;color:#666" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
+                                </div>
+                                <div style="flex:1;">
+                                  <div style="color:#fff;font-weight:800;">${p.username}</div>
+                                  <div style="color:rgba(224,224,224,0.75);font-size:12px;">MMR: ${p.mmr}</div>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+            }
+
+            async function pollCola() {
+                try {
+                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/state`);
+                    if (!res.ok) return;
+                    const st = await res.json();
+                    const colaCount = st?.colaCount ?? 0;
+                    document.getElementById('q-cola-count').textContent = String(colaCount);
+
+                    const match = st?.match;
+                    const estado = match?.estado;
+                    const qStateEl = document.getElementById('q-state');
+                    const qEtaEl = document.getElementById('q-eta');
+
+                    const miSteamID = usuarioActual?.steamID;
+
+                    if (!estado || estado === 'idle') {
+                        qStateEl.textContent = 'Esperando';
+                        qEtaEl.textContent = '”';
+                        document.getElementById('q-players').innerHTML = '';
+                        return;
+                    }
+
+                    if (estado === 'activo') {
+                        qStateEl.textContent = 'En cola';
+                        qEtaEl.textContent = '...';
+
+                        // Backend SÍ devuelve lista de cola en st.cola (con avatar/nombre/mmr)
+                        const cola = Array.isArray(st?.cola) ? st.cola : [];
+                        const miSteamID = usuarioActual?.steamID;
+
+                        const renderPlayers = (list) => {
+                          if (!list.length) {
+                            return '<div style="color:var(--muted);padding:10px 0">Esperando jugadores…</div>';
+                          }
+                          return list.slice(0, 10).map(p => {
+                            const avatarUrl = p.avatar || '';
+                            const isMe = miSteamID && p.steamID === miSteamID;
+                            return `
+                              <div class="participante-item" style="border-top:none;${isMe ? 'background:rgba(6,188,220,0.08)' : 'opacity:0.95'}">
+                                <div class="participante-avatar" style="width:48px;height:48px;border-radius:12px;overflow:hidden;">
+                                  ${avatarUrl
+                                    ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')"/>`
+                                    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#666;background:#1a1a1a" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`
+                                  }
+                                </div>
+                                <div class="participante-info">
+                                  <div class="participante-nombre">${p.username}${isMe ? ' (Tú)' : ''}</div>
+                                  <div class="participante-mmr">MMR: ${p.mmr ?? '”'}</div>
+                                </div>
+                              </div>
+                            `;
+                          }).join('');
+                        };
+
+                        document.getElementById('q-players').innerHTML = renderPlayers(cola);
+                        return;
+                    }
+
+                    if (estado === 'equipos_armados') {
+                        qStateEl.textContent = 'Emparejado';
+                        qEtaEl.textContent = '”';
+                        renderEquipos(match);
+                        return;
+                    }
+
+                    if (estado === 'confirmando_15s') {
+                        qStateEl.textContent = 'Confirmación';
+                        qEtaEl.textContent = String(match.readySecondsRemaining ?? 0) + 's';
+                        document.getElementById('q-players').innerHTML = '<div style="color:var(--muted);padding:10px 0">Jugadores confirmando…</div>';
+                        return;
+                    }
+                } catch (e) {
+                    // ignore
+                }
+            }
+
+            // Navegación SPA
+            document.querySelectorAll('.nav-link').forEach(a => {
+                a.addEventListener('click', () => {
+                    const target = a.getAttribute('data-target');
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById(target).classList.add('active');
+                });
+            });
+
+            async function entrarCola() {
+                const btnEnter = document.getElementById('btn-entrar-cola');
+                const stId = usuarioActual?.steamID;
+                // Evita el error del backend si ya estás en cola (click repetido)
+                if (stId) {
+                    try {
+                        const res0 = await fetch(`/api/salas/${COLA_SALA_ID}/state`);
+                        const st0 = await res0.json();
+                        if (Array.isArray(st0?.cola) && st0.cola.some(p => p.steamID === stId)) {
+                            // Ya estás: solo mostramos que puedes salir
+                            document.getElementById('btn-salir-cola').style.display = 'inline-block';
+                            btnEnter.style.display = 'none';
+                            return;
+                        }
+                    } catch (e) {
+                        // si falla, igual seguimos con el join
+                    }
+                }
+
+                btnEnter.disabled = true;
+                try {
+                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/join`, { method: 'POST' });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error || 'No se pudo entrar');
+
+                    document.getElementById('btn-salir-cola').style.display = 'inline-block';
+                    btnEnter.style.display = 'none';
+
+                    if (colaPolling) clearInterval(colaPolling);
+                    await pollCola();
+                    colaPolling = setInterval(pollCola, 1000);
+                } catch (err) {
+                    alert(err.message || err);
+                } finally {
+                    btnEnter.disabled = false;
+                }
+            }
+
+            async function salirCola() {
+                const btnSalir = document.getElementById('btn-salir-cola');
+                btnSalir.disabled = true;
+                try {
+                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/leave`, { method: 'POST' });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.error || 'No se pudo salir');
+
+                    document.getElementById('btn-salir-cola').style.display = 'none';
+                    document.getElementById('btn-entrar-cola').style.display = 'inline-block';
+
+                    if (colaPolling) clearInterval(colaPolling);
+                    colaPolling = null;
+
+                    document.getElementById('q-state').textContent = 'Esperando';
+                    document.getElementById('q-eta').textContent = '”';
+                    document.getElementById('q-cola-count').textContent = '0';
+                    document.getElementById('q-players').innerHTML = '';
+                } catch (err) {
+                    alert(err.message || err);
+                } finally {
+                    btnSalir.disabled = false;
+                }
+            }
+
+            // eventos cola
+            document.getElementById('btn-entrar-cola').addEventListener('click', entrarCola);
+            document.getElementById('btn-salir-cola').addEventListener('click', salirCola);
+
+            // Inicializar
+            cargarUsuario();
+            cargarTituloInicio();
+            cargarSalas();
+            cargarAdmin();
+            cargarSliderImages();
+            initHeroSlider();
+            initHome();
+            setInterval(cargarUsuario, 8000);
+            setInterval(() => {
+              if (document.getElementById('home') && document.getElementById('home').classList.contains('active')) {
+                cargarHomeRanking();
+              }
+            }, 10000);
+        </script>
+
+        <div id="result-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;z-index:1000;">
+          <div style="background:#111;max-width:520px;width:90%;padding:24px;border-radius:16px;border:1px solid #1a1a1a;box-shadow:0 0 40px rgba(0,0,0,0.75);">
+            <h2 style="margin-bottom:16px;color:#fff;">Enviar resultado</h2>
+            <label style="display:block;margin-bottom:8px;color:#aaa;">Equipo ganador</label>
+            <select id="result-team" style="width:100%;padding:12px;border-radius:10px;border:1px solid #222;background:#0c0c0c;color:#fff;margin-bottom:16px;">
+              <option value="A">Equipo A</option>
+              <option value="B">Equipo B</option>
+            </select>
+            <label style="display:block;margin-bottom:8px;color:#aaa;">Subir captura o comprobante</label>
+            <input id="result-file" type="file" accept="image/*" style="width:100%;margin-bottom:18px;color:#fff;" />
+            <div style="display:flex;gap:12px;justify-content:flex-end;">
+              <button class="btn" style="background:#2d3748;color:#fff;border-radius:10px;padding:12px 18px;" onclick="cerrarResultadoModal()">Cancelar</button>
+              <button class="btn" style="background:#06bcdc;color:#0d1117;border-radius:10px;padding:12px 18px;" onclick="enviarResultado()">Enviar resultado</button>
+            </div>
+          </div>
+        </div>
+    </body>
+</html>
+
