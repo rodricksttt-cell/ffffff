@@ -428,6 +428,11 @@
                     <div style="width:12px"></div>
                     <div class="small-badge" id="user-mmr">MMR ”</div>
                     <div class="small-badge" id="user-saldo">Saldo S/ 0.00</div>
+                    <select id="moneda-display" onchange="cambiarMonedaDisplay()" style="background:#111;color:#fff;border:1px solid #B30000;border-radius:4px;padding:2px 6px;margin-left:8px;cursor:pointer;">
+                        <option value="PEN">PEN (S/)</option>
+                        <option value="ARS">ARS ($)</option>
+                        <option value="USD">USD (US$)</option>
+                    </select>
                 </div>
             <div class="top-actions">
                 <button id="btn-steam" class="steam-btn">Iniciar sesión con Steam</button>
@@ -457,13 +462,6 @@
                             <span class="slide-indicator active" data-index="0"></span>
                             <span class="slide-indicator" data-index="1"></span>
                             <span class="slide-indicator" data-index="2"></span>
-                        </div>
-                    </div>
-
-                    <div class="home-rank-wrap">
-                        <h2>Ranking</h2>
-                        <div id="home-ranking-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
-                            <div style="color:var(--muted);text-align:center;padding:20px">Cargando ranking...</div>
                         </div>
                     </div>
                 </div>
@@ -716,6 +714,7 @@
                     const target = a.getAttribute('data-target');
                     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
                     document.getElementById(target).classList.add('active');
+                    if (target === 'ranking') cargarRanking();
                 });
             });
 
@@ -771,6 +770,22 @@
             function toBase64(file){ return new Promise((ok, rej) => {
                 const r = new FileReader(); r.onload = ()=> ok(r.result); r.onerror = rej; r.readAsDataURL(file);
             }) }
+            
+            const TASAS_CAMBIO_DISPLAY = {
+                PEN: 1,
+                ARS: 0.00237,
+                USD: 3.40
+            };
+            
+            const usuariosaldoOriginal = { saldo: 0 };
+            
+            function cambiarMonedaDisplay() {
+                const moneda = document.getElementById('moneda-display').value;
+                const symbols = { PEN: 'S/', ARS: '$', USD: 'US$' };
+                const tasa = TASAS_CAMBIO_DISPLAY[moneda] || 1;
+                const saldoConvertido = usuariosaldoOriginal.saldo / tasa;
+                document.getElementById('user-saldo').textContent = 'Saldo ' + symbols[moneda] + ' ' + saldoConvertido.toFixed(2);
+            }
 
             async function cargarUsuario() {
                 try {
@@ -784,7 +799,8 @@
                         document.getElementById('user-name').textContent = user.username || (profile && profile.displayName) || '”';
                         document.getElementById('user-steamid').textContent = user.steamID || (profile && (profile.id || (profile._json && profile._json.steamid))) || '”';
                         document.getElementById('user-mmr').textContent = 'MMR ' + (user.mmr || '”');
-                        document.getElementById('user-saldo').textContent = 'Saldo S/ ' + ((user.saldo||0).toFixed(2));
+                        usuariosaldoOriginal.saldo = user.saldo || 0;
+                        cambiarMonedaDisplay();
                         document.getElementById('btn-steam').style.display = 'none';
                         document.getElementById('btn-logout').style.display = 'inline-block';
                         const adminLink = document.getElementById('nav-admin');
@@ -798,7 +814,8 @@
                         document.getElementById('user-name').textContent = '”';
                         document.getElementById('user-steamid').textContent = '”';
                         document.getElementById('user-mmr').textContent = 'MMR ”';
-                        document.getElementById('user-saldo').textContent = 'Saldo S/ 0.00';
+                        usuariosaldoOriginal.saldo = 0;
+                        cambiarMonedaDisplay();
                         document.getElementById('btn-steam').style.display = 'inline-block';
                         document.getElementById('btn-logout').style.display = 'none';
                         document.getElementById('nav-admin').style.display = 'none';
@@ -998,11 +1015,20 @@
                 const data = await res.json();
                 if (!Array.isArray(data) || !data.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px;">Sin jugadores aún</div>'; return; }
                 list.innerHTML = '<div class="ranking-wrap">' + data.map((u, i) => {
-                  const top = i < 3 ? 'highlight' : '';
+                  const pos = i + 1;
+                  let medal = '';
+                  if (pos === 1) medal = 'gold';
+                  else if (pos === 2) medal = 'silver';
+                  else if (pos === 3) medal = 'bronze';
                   const wr = ((u.wins + u.losses) > 0 ? ((u.wins / (u.wins + u.losses)) * 100).toFixed(1) + '%' : '—');
                   const mes = (Number(u.mmr_mes) >= 0 ? '+' : '') + Number(u.mmr_mes);
-                  return `<div class="rank-card ${top}">
-                    <div class="rank-index">${i + 1}</div>
+                  const avatarUrl = u.avatar || '';
+                  const avatar = avatarUrl
+                    ? `<img class="rank-avatar" src="${avatarUrl}" alt="${escapeHtml(u.username || '')}" onerror="this.style.display='none'"/>`
+                    : `<div class="rank-avatar" style="display:flex;align-items:center;justify-content:center;color:#FF2D00;font-weight:900;font-size:14px">${(u.username || 'U').slice(0,2).toUpperCase()}</div>`;
+                  return `<div class="rank-card ${medal}">
+                    <div class="rank-index">#${pos}</div>
+                    ${avatar}
                     <div class="rank-body">
                       <div class="rank-name">${escapeHtml(u.username || u.steamID)}</div>
                       <div class="rank-meta"><span>${escapeHtml(u.rank || '')}</span><span>${wr} WR</span></div>
@@ -1762,15 +1788,6 @@ async function renderParticipants(id){
                     // ignore
                 }
             }
-
-            // Navegación SPA
-            document.querySelectorAll('.nav-link').forEach(a => {
-                a.addEventListener('click', () => {
-                    const target = a.getAttribute('data-target');
-                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-                    document.getElementById(target).classList.add('active');
-                });
-            });
 
             async function entrarCola() {
                 const btnEnter = document.getElementById('btn-entrar-cola');

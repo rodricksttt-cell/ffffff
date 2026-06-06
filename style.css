@@ -77,6 +77,15 @@ body{
 .home-rank-card.silver .rank-pos{color:#C0C0C0}
 .home-rank-card.bronze{border-color:#CD7F32;box-shadow:0 0 14px rgba(205,127,50,0.3)}
 .home-rank-card.bronze .rank-pos{color:#CD7F32}
+.rank-card{display:flex;align-items:center;gap:14px;background:rgba(255,45,0,0.06);border:1px solid #1b8c1b;padding:12px 14px;border-radius:14px}
+.rank-card.gold{border-color:#D4AF37;box-shadow:0 0 14px rgba(212,175,55,0.4)}
+.rank-card.gold .rank-index{color:#D4AF37}
+.rank-card.silver{border-color:#C0C0C0;box-shadow:0 0 14px rgba(192,192,192,0.3)}
+.rank-card.silver .rank-index{color:#C0C0C0}
+.rank-card.bronze{border-color:#CD7F32;box-shadow:0 0 14px rgba(205,127,50,0.3)}
+.rank-card.bronze .rank-index{color:#CD7F32}
+.rank-index{font-weight:900;font-size:14px;color:#1b8c1b;min-width:28px;text-align:center}
+.ranking-wrap{display:flex;flex-direction:column;gap:10px}
 .rank-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#111;border:1px solid rgba(179,0,0,0.4)}
 .rank-body{flex:1;min-width:0}
 .rank-name{font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

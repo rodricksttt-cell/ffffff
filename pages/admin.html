@@ -406,11 +406,12 @@
       <div class="sidebar-title">PANEL ADMIN</div>
       <div class="sidebar-item active" onclick="cambiarTab(0)">Gestionar Recargas</div>
       <div class="sidebar-item" onclick="cambiarTab(1)">Agregar Saldo</div>
-      <div class="sidebar-item" onclick="cambiarTab(2)">Resultados</div>
-      <div class="sidebar-item" onclick="cambiarTab(3)">Imagenes Slider</div>
-      <div class="sidebar-item" onclick="cambiarTab(4)">Accesos Admin</div>
-      <div class="sidebar-item" onclick="cambiarTab(5)">Sanciones</div>
-      <div class="sidebar-item" onclick="cambiarTab(6)">Buscar Match</div>
+      <div class="sidebar-item" onclick="cambiarTab(2)">Agregar MMR</div>
+      <div class="sidebar-item" onclick="cambiarTab(3)">Resultados</div>
+      <div class="sidebar-item" onclick="cambiarTab(4)">Imagenes Slider</div>
+      <div class="sidebar-item" onclick="cambiarTab(5)">Accesos Admin</div>
+      <div class="sidebar-item" onclick="cambiarTab(6)">Sanciones</div>
+      <div class="sidebar-item" onclick="cambiarTab(7)">Buscar Match</div>
     </div>
     
     <!-- Main Content -->
@@ -439,7 +440,7 @@
           <tbody id="recargas-body">
             <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
           </tbody>
-        </table>
+</table>
       </div>
       
       <!-- Tab 2: Agregar Saldo -->
@@ -451,15 +452,40 @@
             <input type="text" class="form-input" id="user-steamid" placeholder="ej: 123456789">
           </div>
           <div class="form-group">
-            <label class="form-label">Monto (S/.)</label>
+            <label class="form-label">Moneda</label>
+            <select class="form-input" id="moneda-saldo" onchange="actualizarLabelSaldo()">
+              <option value="PEN">Soles Peruanos (S/.)</option>
+              <option value="ARS">Pesos Argentinos ($)</option>
+              <option value="USD">Dólares Americanos (US$)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="label-monto-saldo">Monto (S/.)</label>
             <input type="number" class="form-input" id="monto-saldo" placeholder="100" min="1" step="0.50">
           </div>
-            <button class="btn btn-approve" style="width: 100%;" onclick="agregarSaldo()">Agregar Saldo</button>
+          <button class="btn btn-approve" style="width: 100%;" onclick="agregarSaldo()">Agregar Saldo</button>
         </div>
-      </div>
+</div>
       
-      <!-- Tab 3: Resultados -->
-      <div class="tab-content" id="tab-2">
+       <!-- Tab 3: Agregar MMR -->
+<div class="tab-content" id="tab-2">
+          <h2 class="section-title">Agregar MMR a Usuario</h2>
+          <div class="card" style="max-width: 500px;">
+            <div class="form-group">
+              <label class="form-label">SteamID del Usuario</label>
+              <input type="text" class="form-input" id="user-mmr-steamid" placeholder="ej: 123456789">
+            </div>
+            <div class="form-group">
+              <label class="form-label">MMR a agregar</label>
+              <input type="number" class="form-input" id="mmr-agregar" placeholder="100" min="1" step="1">
+            </div>
+            <button class="btn btn-approve" style="width: 100%;" onclick="agregarMMR()">Agregar MMR</button>
+            <div id="mmr-msg" style="margin-top:12px;color:var(--success)"></div>
+          </div>
+        </div>
+       
+        <!-- Tab 4: Resultados -->
+       <div class="tab-content" id="tab-3">
         <h2 class="section-title">Resultados Pendientes</h2>
         <table class="table">
           <thead>
@@ -475,27 +501,27 @@
             <tr><td colspan="5" style="text-align: center;">Cargando...</td></tr>
           </tbody>
         </table>
-      </div>
+</div>
+      
+      <!-- Tab 5: Slider -->
+       <div class="tab-content" id="tab-4">
+         <h2 class="section-title">Gestión de Imágenes</h2>
+         <div class="card" style="max-width: 600px;">
+           <div class="form-group">
+             <label class="form-label">Imagen</label>
+             <input type="file" class="form-input" id="slider-image-file" accept="image/*">
+           </div>
+           <button class="btn btn-approve" style="width: 100%;" onclick="subirImagenSlider()">Subir imagen</button>
+           <div id="slider-msg" style="margin-top:12px;color:var(--success)"></div>
+         </div>
+         <div style="margin-top:24px;">
+           <h3 class="section-title">Imágenes cargadas</h3>
+           <div id="slider-images-list" style="display:grid;gap:12px;"></div>
+         </div>
+       </div>
 
-      <!-- Tab 4: Slider -->
-      <div class="tab-content" id="tab-3">
-        <h2 class="section-title">Gestión de Imágenes</h2>
-        <div class="card" style="max-width: 600px;">
-          <div class="form-group">
-            <label class="form-label">Imagen</label>
-            <input type="file" class="form-input" id="slider-image-file" accept="image/*">
-          </div>
-          <button class="btn btn-approve" style="width: 100%;" onclick="subirImagenSlider()">Subir imagen</button>
-          <div id="slider-msg" style="margin-top:12px;color:var(--success)"></div>
-        </div>
-        <div style="margin-top:24px;">
-          <h3 class="section-title">Imágenes cargadas</h3>
-          <div id="slider-images-list" style="display:grid;gap:12px;"></div>
-        </div>
-      </div>
-
-      <!-- Tab 5: Admin IDs -->
-      <div class="tab-content" id="tab-4">
+      <!-- Tab 6: Admin IDs -->
+       <div class="tab-content" id="tab-5">
         <h2 class="section-title">Dar acceso Admin</h2>
         <div class="card" style="max-width: 500px;">
           <div class="form-group">
@@ -519,12 +545,12 @@
             <button class="btn btn-approve" onclick="setSteamKey(true)">Guardar y persistir (.env)</button>
             <button class="btn" onclick="setSteamKey(false)">Guardar temporal</button>
           </div>
-          <div id="steam-key-msg" style="margin-top:8px;color:var(--success)"></div>
-        </div>
-      </div>
-      
-      <!-- Tab 6: Sanciones -->
-      <div class="tab-content" id="tab-5">
+<div id="steam-key-msg" style="margin-top:8px;color:var(--success)"></div>
+         </div>
+       </div>
+
+       <!-- Tab 6: Sanciones -->
+       <div class="tab-content" id="tab-6">
         <h2 class="section-title">Sancionar / Quitar Saldo</h2>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start">
           <div class="card">
@@ -552,13 +578,21 @@
           </div>
 
           <div class="card">
-            <h3 class="card-title">Quitar Saldo</h3>
+<h3 class="card-title">Quitar Saldo</h3>
             <div class="form-group">
               <label class="form-label">SteamID</label>
               <input id="quita-steamid" class="form-input" placeholder="7656119...">
             </div>
             <div class="form-group">
-              <label class="form-label">Monto (S/)</label>
+              <label class="form-label">Moneda</label>
+              <select class="form-input" id="quita-moneda" onchange="actualizarLabelQuitaSaldo()">
+                <option value="PEN">Soles Peruanos (S/.)</option>
+                <option value="ARS">Pesos Argentinos ($)</option>
+                <option value="USD">Dólares Americanos (US$)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" id="label-quita-monto">Monto (S/)</label>
               <input id="quita-monto" type="number" min="1" step="0.5" class="form-input" placeholder="50">
             </div>
             <div style="display:flex;gap:8px">
@@ -567,30 +601,86 @@
             <div id="quita-msg" style="margin-top:8px;color:var(--success)"></div>
           </div>
         </div>
+
+        <div class="card">
+          <h3 class="card-title">Quitar MMR</h3>
+          <div class="form-group">
+            <label class="form-label">SteamID</label>
+            <input id="quita-mmr-steamid" class="form-input" placeholder="7656119...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">MMR a quitar</label>
+            <input id="quita-mmr" type="number" min="1" step="1" class="form-input" placeholder="100">
+          </div>
+          <button class="btn btn-reject" onclick="quitarMMR()">Quitar MMR</button>
+          <div id="quita-mmr-msg" style="margin-top:8px;color:var(--success)"></div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Tab 7: Buscar Match -->
+       <div class="tab-content" id="tab-7">
+         <h2 class="section-title">Buscar Match en Vivo</h2>
+         <table class="table">
+           <thead>
+             <tr>
+               <th>Sala</th>
+               <th>Jugadores Listos</th>
+               <th>Código</th>
+               <th>Contraseña</th>
+               <th>Confirm Ends</th>
+               <th>Acciones</th>
+             </tr>
+           </thead>
+           <tbody id="matches-body">
+             <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
+           </tbody>
+</table>
+</div>
+
+    <!-- Modal QR -->
+    <div class="modal" id="modal-qr">
+      <div class="modal-content">
+        <h2>Ver QR</h2>
+        <img id="qr-display" src="" style="width: 100%; max-width: 300px; border-radius: 6px;">
+        <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="cerrarModal()">Cerrar</button>
       </div>
     </div>
-  </div>
-  
-  <!-- Modal QR -->
-  <div class="modal" id="modal-qr">
-    <div class="modal-content">
-      <h2>Ver QR</h2>
-      <img id="qr-display" src="" style="width: 100%; max-width: 300px; border-radius: 6px;">
-      <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="cerrarModal()">Cerrar</button>
+
+    <!-- Matchmaking VS Modal -->
+    <div class="modal" id="match-vs-modal">
+      <div class="modal-content" style="max-width:900px;">
+        <h2 class="section-title" style="margin-bottom:16px;border-bottom:none;">🆚 Matchmaking / VS</h2>
+        <div id="match-vs-panel" style="display:none;">
+          <div style="color:var(--text-muted);font-size:0.95rem;margin-bottom:10px;" id="match-vs-readycount"></div>
+          <div id="match-vs-container"></div>
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo A</div>
+              <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmra">-</div>
+            </div>
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo B</div>
+              <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmrb">-</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:14px;" onclick="document.getElementById('match-vs-modal').classList.remove('show');">Cerrar</button>
+      </div>
     </div>
-  </div>
-  
-  <script>
+
+    <script>
     function cambiarTab(index) {
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
-      
+
       document.getElementById(`tab-${index}`).classList.add('active');
       document.querySelectorAll('.sidebar-item')[index].classList.add('active');
-      
+
       const titles = [
         'Gestionar Recargas',
         'Agregar Saldo',
+        'Agregar MMR',
         'Resultados Pendientes',
         'Gestión del Slider',
         'Dar acceso Admin',
@@ -598,11 +688,11 @@
         'Buscar Match'
       ];
       document.getElementById('page-title').textContent = titles[index] || 'Panel Admin';
-      
+
       if (index === 0) cargarRecargas();
-      if (index === 2) cargarResultados();
-      if (index === 3) cargarSliderAdmin();
-      if (index === 6) cargarMatchesVs();
+      if (index === 3) cargarResultados();
+      if (index === 4) cargarSliderAdmin();
+      if (index === 7) cargarMatchesVs();
     }
 
     function escapeHtml(str) {
@@ -867,25 +957,29 @@
         const tbody = document.getElementById('recargas-body');
         
         if (recargas.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay recargas pendientes</td></tr>';
+tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay recargas pendientes</td></tr>';
           return;
         }
-        
-        tbody.innerHTML = recargas.map(r => `
-          <tr>
-            <td>${r.username}</td>
-            <td><strong>S/ ${r.monto}</strong></td>
-            <td><a href="https://wa.me/${r.wsp_numero.replace(/\D/g, '')}" target="_blank">📱 ${r.wsp_numero}</a></td>
-            <td>
-              ${r.qr_banca_movil ? `<button class="btn btn-small" onclick="mostrarQR('${r.qr_banca_movil}')">Ver QR</button>` : '—'}
-            </td>
-            <td><span class="badge badge-pending">${r.estado}</span></td>
-            <td>
-              <button class="btn btn-approve btn-small" onclick="aprobarRecarga(${r.id})">✓</button>
-              <button class="btn btn-reject btn-small" onclick="rechazarRecarga(${r.id})">✕</button>
-            </td>
-          </tr>
-        `).join('');
+
+        tbody.innerHTML = recargas.map(r => {
+          const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+          const symbol = symbols[r.moneda] || 'S/.';
+          return `
+            <tr>
+              <td>${r.username}</td>
+              <td><strong>${symbol} ${r.monto}</strong></td>
+              <td><a href="https://wa.me/${r.wsp_numero.replace(/\D/g, '')}" target="_blank">📱 ${r.wsp_numero}</a></td>
+              <td>
+                ${r.qr_banca_movil ? `<button class="btn btn-small" onclick="mostrarQR('${r.qr_banca_movil}')">Ver QR</button>` : '—'}
+              </td>
+              <td><span class="badge badge-pending">${r.estado}</span></td>
+              <td>
+                <button class="btn btn-approve btn-small" onclick="aprobarRecarga(${r.id})">✓</button>
+                <button class="btn btn-reject btn-small" onclick="rechazarRecarga(${r.id})">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
       } catch (err) {
         console.error('Error:', err);
       }
@@ -1163,35 +1257,124 @@
       }
     }
     
-    async function agregarSaldo() {
-      const steamID = document.getElementById('user-steamid').value;
-      const monto = parseFloat(document.getElementById('monto-saldo').value);
-      
-      if (!steamID || !monto) {
-        alert('Completa todos los campos');
-        return;
-      }
-      
-      try {
-        const res = await fetch('/api/admin/agregar-saldo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ steamID, monto })
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert(data.message);
-          document.getElementById('monto-saldo').value = '';
-          document.getElementById('user-steamid').value = '';
-        } else {
-          alert('Error: ' + data.error);
-        }
-      } catch (err) {
-        alert('Error: ' + err.message);
-      }
-    }
+    async function actualizarLabelSaldo() {
+       const moneda = document.getElementById('moneda-saldo').value;
+       const label = document.getElementById('label-monto-saldo');
+       const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+       label.textContent = `Monto (${symbols[moneda]})`;
+     }
 
-    // --- Sanciones: Ban / Unban / Quitar Saldo ---
+     function actualizarLabelQuitaSaldo() {
+       const moneda = document.getElementById('quita-moneda').value;
+       const label = document.getElementById('label-quita-monto');
+       const symbols = { PEN: 'S/', ARS: '$', USD: 'US$' };
+       label.textContent = `Monto (${symbols[moneda]})`;
+     }
+
+const TASAS_CAMBIO = {
+       PEN: 1,
+       ARS: 0.00237,
+       USD: 3.40
+     };
+
+     function convertirASoles(moneda, monto) {
+       const tasa = TASAS_CAMBIO[moneda] || 1;
+       // Si el monto está en otra moneda, dividir para convertir a PEN
+       return monto / tasa;
+     }
+     
+     function convertirDePEN(moneda, montoPEN) {
+       const tasa = TASAS_CAMBIO[moneda] || 1;
+       // Si el monto está en PEN y queremos otra moneda, multiplicar
+       return montoPEN * tasa;
+     }
+
+      async function agregarSaldo() {
+        const steamID = document.getElementById('user-steamid').value;
+        const moneda = document.getElementById('moneda-saldo').value;
+        const monto = parseFloat(document.getElementById('monto-saldo').value);
+       
+       if (!steamID || !monto) {
+         alert('Completa todos los campos');
+         return;
+       }
+       
+const montoConvertido = convertirASoles(moneda, monto);
+        const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+        const symbol = symbols[moneda] || 'S/.';
+        
+        try {
+          const res = await fetch('/api/admin/agregar-saldo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ steamID, monto: montoConvertido, moneda })
+          });
+          const data = await res.json();
+          if (data.success) {
+            alert(data.message + ' (equivalente a S/ ' + montoConvertido.toFixed(2) + ')');
+            document.getElementById('monto-saldo').value = '';
+            document.getElementById('user-steamid').value = '';
+          } else {
+alert('Error: ' + data.error);
+          }
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      }
+
+// --- Agregar MMR ---
+      async function agregarMMR() {
+        const steamID = document.getElementById('user-mmr-steamid').value.trim();
+        const mmr = parseInt(document.getElementById('mmr-agregar').value || '0', 10);
+        if (!steamID) return alert('Ingresa SteamID');
+        if (!mmr || mmr <= 0) return alert('Ingresa MMR a agregar');
+        if (!confirm(`Agregar ${mmr} MMR a ${steamID}?`)) return;
+        try {
+          const res = await fetch('/api/admin/agregar-mmr', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ steamID, mmr })
+          });
+          const j = await res.json();
+          if (res.ok && j.success) {
+            document.getElementById('mmr-msg').textContent = j.message || 'MMR agregado';
+            document.getElementById('mmr-agregar').value = '';
+            document.getElementById('user-mmr-steamid').value = '';
+          } else {
+            document.getElementById('mmr-msg').textContent = j.error || 'Error';
+          }
+        } catch (e) {
+          console.error(e);
+          document.getElementById('mmr-msg').textContent = 'Error en petición: ' + e.message;
+        }
+      }
+
+      // --- Quitar MMR ---
+      async function quitarMMR() {
+        const steamID = document.getElementById('quita-mmr-steamid').value.trim();
+        const mmr = parseInt(document.getElementById('quita-mmr').value || '0', 10);
+        if (!steamID) return alert('Ingresa SteamID');
+        if (!mmr || mmr <= 0) return alert('Ingresa MMR a quitar');
+        if (!confirm(`¿Quitar ${mmr} MMR a ${steamID}?`)) return;
+        try {
+          const res = await fetch('/api/admin/quitar-mmr', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ steamID, mmr })
+          });
+          const j = await res.json();
+          if (res.ok && j.success) {
+            document.getElementById('quita-mmr-msg').textContent = j.message || 'MMR quitado';
+            document.getElementById('quita-mmr').value = '';
+            document.getElementById('quita-mmr-steamid').value = '';
+          } else {
+            document.getElementById('quita-mmr-msg').textContent = j.error || 'Error';
+          }
+        } catch (e) {
+          console.error(e);
+          document.getElementById('quita-mmr-msg').textContent = 'Error en petición: ' + e.message;
+        }
+      }
+
+      // --- Sanciones: Ban / Unban / Quitar Saldo ---
     async function banUsuario(){
       const steamID = document.getElementById('ban-steamid').value.trim();
       const type = document.getElementById('ban-type').value;
@@ -1223,78 +1406,73 @@
       }catch(e){ console.error(e); alert('Error'); }
     }
 
-    async function quitarSaldo(){
-      const steamID = document.getElementById('quita-steamid').value.trim();
-      const monto = parseFloat(document.getElementById('quita-monto').value);
-      if (!steamID || !monto) return alert('Completa los campos');
-      if (!confirm(`Quitar S/ ${monto.toFixed(2)} a ${steamID}?`)) return;
-      try{
-        const res = await fetch('/api/admin/quitar-saldo', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ steamID, monto }) });
-        const j = await res.json();
-        if (res.ok) {
-          document.getElementById('quita-msg').textContent = j.message || 'Saldo quitado';
-          document.getElementById('quita-monto').value = '';
-          document.getElementById('quita-steamid').value = '';
-        } else {
-          document.getElementById('quita-msg').textContent = j.error || 'Error';
-        }
-      }catch(e){ console.error(e); alert('Error'); }
-    }
-    
-    async function cargarUsuarios() {
-      try {
-        const res = await fetch('/api/ranking');
-        const usuarios = await res.json();
-        
-        const tbody = document.getElementById('usuarios-body');
-        tbody.innerHTML = usuarios.slice(0, 20).map(u => `
-          <tr>
-            <td>${u.username}</td>
-            <td><strong>${u.mmr}</strong></td>
-            <td>S/ 0.00</td>
-            <td>${u.wins}W - ${u.losses}L</td>
-            <td>—</td>
-          </tr>
-        `).join('');
-      } catch (err) {
-        console.error('Error:', err);
+      async function quitarSaldo(){
+        const steamID = document.getElementById('quita-steamid').value.trim();
+        const moneda = document.getElementById('quita-moneda').value;
+        const monto = parseFloat(document.getElementById('quita-monto').value);
+        if (!steamID || !monto) return alert('Completa los campos');
+        const montoConvertido = convertirASoles(moneda, monto);
+        const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+        const symbol = symbols[moneda] || 'S/.';
+        if (!confirm(`Quitar ${symbol} ${monto.toFixed(2)} a ${steamID}?`)) return;
+        try{
+          const res = await fetch('/api/admin/quitar-saldo', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ steamID, monto: montoConvertido, moneda }) });
+          const j = await res.json();
+          if (res.ok) {
+            document.getElementById('quita-msg').textContent = j.message || 'Saldo quitado';
+            document.getElementById('quita-monto').value = '';
+document.getElementById('quita-steamid').value = '';
+          } else {
+            document.getElementById('quita-msg').textContent = j.error || 'Error';
+          }
+} catch(e) { console.error(e); alert('Error'); }
+       }
+
+      function mostrarQR(url) {
+        document.getElementById('qr-display').src = url;
+        document.getElementById('modal-qr').classList.add('show');
       }
-    }
-    
-    function mostrarQR(url) {
-      document.getElementById('qr-display').src = url;
-      document.getElementById('modal-qr').classList.add('show');
-    }
-    
-    function cerrarModal() {
-      document.getElementById('modal-qr').classList.remove('show');
-    }
-    
+
+      function cerrarModal() {
+        document.getElementById('modal-qr').classList.remove('show');
+      }
+
       // Cargar datos iniciales
+      actualizarLabelSaldo();
+      actualizarLabelQuitaSaldo();
       cambiarTab(0);
-  </script>
+    </script>
+
+  <!-- Modal QR -->
+    <div class="modal" id="modal-qr">
+      <div class="modal-content">
+        <h2>Ver QR</h2>
+        <img id="qr-display" src="" style="width: 100%; max-width: 300px; border-radius: 6px;">
+        <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="cerrarModal()">Cerrar</button>
+      </div>
+    </div>
 
   <!-- Matchmaking VS Modal -->
-  <div class="modal" id="match-vs-modal">
-    <div class="modal-content" style="max-width:900px;">
-      <h2 class="section-title" style="margin-bottom:16px;border-bottom:none;">🆚 Matchmaking / VS</h2>
-      <div id="match-vs-panel" style="display:none;">
-        <div style="color:var(--text-muted);font-size:0.95rem;margin-bottom:10px;" id="match-vs-readycount"></div>
-        <div id="match-vs-container"></div>
-        <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <div class="card" style="margin:0;">
-            <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo A</div>
-            <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmra">-</div>
-          </div>
-          <div class="card" style="margin:0;">
-            <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo B</div>
-            <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmrb">-</div>
+    <div class="modal" id="match-vs-modal">
+      <div class="modal-content" style="max-width:900px;">
+        <h2 class="section-title" style="margin-bottom:16px;border-bottom:none;">🆚 Matchmaking / VS</h2>
+        <div id="match-vs-panel" style="display:none;">
+          <div style="color:var(--text-muted);font-size:0.95rem;margin-bottom:10px;" id="match-vs-readycount"></div>
+          <div id="match-vs-container"></div>
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo A</div>
+              <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmra">-</div>
+            </div>
+            <div class="card" style="margin:0;">
+              <div class="card-title" style="margin:0 0 12px 0;">MMR Equipo B</div>
+              <div style="font-size:28px;color:var(--accent);font-weight:800;" id="match-mmrb">-</div>
+            </div>
           </div>
         </div>
+        <button class="btn" style="width:100%;margin-top:14px;" onclick="document.getElementById('match-vs-modal').classList.remove('show');">Cerrar</button>
       </div>
-      <button class="btn" style="width:100%;margin-top:14px;" onclick="document.getElementById('match-vs-modal').classList.remove('show');">Cerrar</button>
     </div>
-  </div>
 </body>
 </html>
 

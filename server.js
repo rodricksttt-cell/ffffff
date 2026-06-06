@@ -19,6 +19,8 @@ const {
   obtenerApuestasUsuario,
   actualizarApuesta,
   agregarSaldoAdmin,
+  agregarMMRAdmin,
+  quitarMMRAdmin,
   banUser,
   unbanUser,
   quitarSaldoAdmin,
@@ -84,12 +86,23 @@ passport.use(new SteamStrategy({
 
 // Serializar usuario
 passport.serializeUser((user, done) => {
-  done(null, user);
+  done(null, user.id);
 });
 
 // Deserializar usuario
-passport.deserializeUser((user, done) => {
-  done(null, user);
+passport.deserializeUser((id, done) => {
+  obtenerUsuario(id, (err, user) => {
+    if (err) return done(err);
+    if (!user) {
+      // Usuario no existe en BD, crear entrad
+      crearOActualizarUsuario(id, 'Steam_' + id.slice(-6), null, (err) => {
+        if (err) return done(err);
+        obtenerUsuario(id, done);
+      });
+    } else {
+      done(null, user);
+    }
+  });
 });
 
 // --- Salas en memoria (lobbies) ---
@@ -712,9 +725,14 @@ app.get("/api/perfil/:steamID", (req, res) => {
 app.post("/api/recargas/crear", (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
 
-  const { monto, wsp_numero, qr_banca_movil } = req.body;
+  const { monto, wsp_numero, qr_banca_movil, moneda } = req.body;
+  const amount = Number(monto);
   
-  if (monto < 5) return res.status(400).json({ error: "Mínimo S/ 5" });
+  const minSoles = 5;
+  const symbols = { PEN: 1, ARS: 0.0041, USD: 3.75 };
+  const minEnMoneda = minSoles / (symbols[moneda] || 1);
+  
+  if (amount < minEnMoneda) return res.status(400).json({ error: `Mínimo ${minEnMoneda.toFixed(2)}` });
 
   // Actualizar datos de usuario
   const db = require("./db").db;
@@ -724,7 +742,7 @@ app.post("/api/recargas/crear", (req, res) => {
     (err) => {
       if (err) return res.status(500).json({ error: err.message });
 
-      crearRecarga(req.user.id, monto, (err) => {
+      crearRecarga(req.user.id, amount, moneda || 'PEN', (err) => {
         if (err) return res.status(400).json({ error: err.message });
         res.json({ success: true, message: "Recarga creada. Aguarda confirmación del admin." });
       });
@@ -789,14 +807,59 @@ app.post("/api/admin/agregar-saldo", (req, res) => {
       return res.status(403).json({ error: "Acceso denegado" });
     }
 
-    const { steamID, monto } = req.body;
+    const { steamID, monto, moneda } = req.body;
     const amount = Number(monto);
     if (!steamID) return res.status(400).json({ error: "SteamID requerido" });
     if (!amount || amount <= 0) return res.status(400).json({ error: "Monto inválido" });
 
-    agregarSaldoAdmin(steamID, amount, req.user.id, (err) => {
+    const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+    const symbol = symbols[moneda] || 'S/.';
+
+    agregarSaldoAdmin(steamID, amount, req.user.id, moneda, (err) => {
       if (err) return res.status(500).json({ error: err.message });
-      res.json({ success: true, message: `Saldo de S/ ${amount.toFixed(2)} agregado a ${steamID}` });
+      res.json({ success: true, message: `Saldo de ${symbol} ${amount.toFixed(2)} agregado a ${steamID}` });
+    });
+  });
+});
+
+// Admin agregar MMR a usuario
+app.post("/api/admin/agregar-mmr", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(403).json({ error: "Usuario no encontrado" });
+    if (!user.es_admin) return res.status(403).json({ error: "Acceso denegado" });
+
+    const { steamID, mmr } = req.body;
+    const mmrToAdd = Number(mmr);
+    if (!steamID) return res.status(400).json({ error: "SteamID requerido" });
+    if (!mmrToAdd || mmrToAdd <= 0) return res.status(400).json({ error: "MMR inválido" });
+
+    agregarMMRAdmin(steamID, mmrToAdd, req.user.id, (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ success: true, message: `${mmrToAdd} MMR agregado a ${steamID}` });
+    });
+  });
+});
+
+// Admin quitar MMR a usuario
+app.post("/api/admin/quitar-mmr", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(403).json({ error: "Usuario no encontrado" });
+    if (!user.es_admin) return res.status(403).json({ error: "Acceso denegado" });
+
+    const { steamID, mmr } = req.body;
+    const mmrToQuit = Number(mmr);
+    if (!steamID) return res.status(400).json({ error: "SteamID requerido" });
+    if (!mmrToQuit || mmrToQuit <= 0) return res.status(400).json({ error: "MMR inválido" });
+
+    quitarMMRAdmin(steamID, mmrToQuit, req.user.id, (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ success: true, message: `${mmrToQuit} MMR quitado a ${steamID}` });
     });
   });
 });
@@ -832,10 +895,17 @@ app.post('/api/admin/quitar-saldo', (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
   obtenerUsuario(req.user.id, (err, user) => {
     if (err || !user || !user.es_admin) return res.status(403).json({ error: 'Acceso denegado' });
-    const { steamID, monto } = req.body;
-    quitarSaldoAdmin(steamID, monto, req.user.id, (err) => {
+    const { steamID, monto, moneda } = req.body;
+    const amount = Number(monto);
+    if (!steamID) return res.status(400).json({ error: 'SteamID requerido' });
+    if (!amount || amount <= 0) return res.status(400).json({ error: 'Monto inválido' });
+    
+    const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+    const symbol = symbols[moneda] || 'S/.';
+
+    quitarSaldoAdmin(steamID, amount, req.user.id, (err) => {
       if (err) return res.status(400).json({ error: err.message });
-      res.json({ success: true, message: `Se ha quitado S/ ${Number(monto).toFixed(2)} a ${steamID}` });
+      res.json({ success: true, message: `Se ha quitado ${symbol} ${amount.toFixed(2)} a ${steamID}` });
     });
   });
 });

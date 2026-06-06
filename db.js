@@ -43,26 +43,33 @@ db.serialize(() => {
     }
   });
 
-  db.run(`ALTER TABLE usuarios ADD COLUMN avatar TEXT`, (err) => {
+db.run(`ALTER TABLE usuarios ADD COLUMN avatar TEXT`, (err) => {
     if (err && !err.message.includes('duplicate column')) {
       console.error('Error agregando columna avatar:', err.message);
     }
   });
 
+  db.run(`ALTER TABLE recargas ADD COLUMN moneda TEXT DEFAULT 'PEN'`, (err) => {
+    if (err && !err.message.includes('duplicate column')) {
+      console.error('Error agregando columna moneda:', err.message);
+    }
+  });
+
   db.run(`
-    CREATE TABLE IF NOT EXISTS recargas (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      steamID TEXT,
-      monto REAL NOT NULL,
-      estado TEXT DEFAULT 'pendiente',
-      comprobante_url TEXT,
-      admin_id TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(steamID) REFERENCES usuarios(steamID),
-      FOREIGN KEY(admin_id) REFERENCES usuarios(steamID)
-    )
-  `);
+     CREATE TABLE IF NOT EXISTS recargas (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       steamID TEXT,
+       monto REAL NOT NULL,
+       moneda TEXT DEFAULT 'PEN',
+       estado TEXT DEFAULT 'pendiente',
+       comprobante_url TEXT,
+       admin_id TEXT,
+       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+       FOREIGN KEY(steamID) REFERENCES usuarios(steamID),
+       FOREIGN KEY(admin_id) REFERENCES usuarios(steamID)
+     )
+   `);
 
   db.run(`
     CREATE TABLE IF NOT EXISTS apuestas (
@@ -141,14 +148,16 @@ db.serialize(() => {
 
 // Lista de SteamIDs de administradores
 const ADMIN_STEAM_IDS = [
-  '76561198129594897'  // Añade aquí los SteamIDs de los admins
+  '76561198129594897',  // Añade aquí los SteamIDs de los admins
+  '76561198168575738'
 ];
 
 // Insertar admins por defecto
 db.get("SELECT COUNT(*) as count FROM usuarios WHERE es_admin = 1", (err, row) => {
   if (!err && row && row.count === 0) {
     const admins = [
-      { steamID: '76561198129594897', username: 'teffy' }
+      { steamID: '76561198129594897', username: 'teffy' },
+      { steamID: '76561198168575738', username: 'admin2' }
     ];
     admins.forEach(a => {
       db.run(
@@ -237,9 +246,13 @@ function calcularRango(mmr) {
 }
 
 // Recargas
-function crearRecarga(steamID, monto, callback) {
-  if (monto < 5) return callback(new Error('Mínimo S/ 5'));
-  db.run('INSERT INTO recargas (steamID, monto, estado) VALUES (?, ?, "pendiente")', [steamID, monto], callback);
+function crearRecarga(steamID, monto, moneda, callback) {
+  const symbols = { PEN: 1, ARS: 0.0041, USD: 3.75 };
+  const minSoles = 5;
+  const minEnMoneda = minSoles / (symbols[moneda] || 1);
+  if (monto < minEnMoneda) return callback(new Error(`Mínimo ${minEnMoneda.toFixed(2)}`));
+  const currency = moneda || 'PEN';
+  db.run('INSERT INTO recargas (steamID, monto, moneda, estado) VALUES (?, ?, ?, "pendiente")', [steamID, monto, currency], callback);
 }
 
 function obtenerRecargasPendientes(callback) {
@@ -311,7 +324,8 @@ function actualizarApuesta(apuestaId, resultado, ganancia, callback) {
 }
 
 // Admin agregar saldo
-function agregarSaldoAdmin(steamID, monto, adminId, callback) {
+function agregarSaldoAdmin(steamID, monto, adminId, moneda, callback) {
+  if (typeof moneda === 'function') { callback = moneda; moneda = 'PEN'; }
   if (!steamID) return callback(new Error('SteamID requerido'));
   if (monto <= 0) return callback(new Error('Monto inválido'));
 
@@ -326,7 +340,7 @@ function agregarSaldoAdmin(steamID, monto, adminId, callback) {
         if (err) return db.run('ROLLBACK', () => callback(err));
         if (this.changes === 0) return db.run('ROLLBACK', () => callback(new Error('Usuario no encontrado')));
 
-        db.run('INSERT INTO recargas (steamID, monto, estado, admin_id) VALUES (?, ?, "aprobada", ?)', [steamID, monto, adminId], (err) => {
+        db.run('INSERT INTO recargas (steamID, monto, moneda, estado, admin_id) VALUES (?, ?, ?, "aprobada", ?)', [steamID, monto, moneda || 'PEN', adminId], (err) => {
           if (err) return db.run('ROLLBACK', () => callback(err));
           db.run('COMMIT', callback);
         });
@@ -393,6 +407,47 @@ function quitarSaldoAdmin(steamID, monto, adminId, callback) {
         if (err) return db.run('ROLLBACK', () => callback(err));
         // Log action in partidas table as admin action with mmr_change 0
         db.run('INSERT INTO partidas (winner_steamID, loser_steamID, mmr_change) VALUES (?, ?, 0)', [adminId, steamID], (err) => {
+          if (err) return db.run('ROLLBACK', () => callback(err));
+db.run('COMMIT', callback);
+         });
+       });
+     });
+   });
+}
+
+function agregarMMRAdmin(steamID, mmr, adminId, callback) {
+  if (!steamID) return callback(new Error('SteamID requerido'));
+  if (!mmr || mmr <= 0) return callback(new Error('MMR inválido'));
+
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+    db.get('SELECT steamID FROM usuarios WHERE steamID = ?', [steamID], (err, row) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      if (!row) return db.run('ROLLBACK', () => callback(new Error('Usuario no encontrado')));
+      db.run('UPDATE usuarios SET mmr = mmr + ?, updated_at = CURRENT_TIMESTAMP WHERE steamID = ?', [mmr, steamID], (err) => {
+        if (err) return db.run('ROLLBACK', () => callback(err));
+        db.run('INSERT INTO partidas (winner_steamID, loser_steamID, mmr_change) VALUES (?, ?, ?)', [adminId, steamID, mmr], (err) => {
+          if (err) return db.run('ROLLBACK', () => callback(err));
+          db.run('COMMIT', callback);
+        });
+      });
+    });
+  });
+}
+
+function quitarMMRAdmin(steamID, mmr, adminId, callback) {
+  if (!steamID) return callback(new Error('SteamID requerido'));
+  if (!mmr || mmr <= 0) return callback(new Error('MMR inválido'));
+
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+    db.get('SELECT steamID, mmr FROM usuarios WHERE steamID = ?', [steamID], (err, row) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      if (!row) return db.run('ROLLBACK', () => callback(new Error('Usuario no encontrado')));
+      if ((row.mmr || 0) < mmr) return db.run('ROLLBACK', () => callback(new Error('MMR insuficiente')));
+      db.run('UPDATE usuarios SET mmr = mmr - ?, updated_at = CURRENT_TIMESTAMP WHERE steamID = ?', [mmr, steamID], (err) => {
+        if (err) return db.run('ROLLBACK', () => callback(err));
+        db.run('INSERT INTO partidas (winner_steamID, loser_steamID, mmr_change) VALUES (?, ?, ?)', [adminId, steamID, -mmr], (err) => {
           if (err) return db.run('ROLLBACK', () => callback(err));
           db.run('COMMIT', callback);
         });
@@ -545,5 +600,7 @@ module.exports = {
   aprobarReporte,
   rechazarReporte,
   obtenerRolesUsuario,
-  actualizarRolesUsuario
+  actualizarRolesUsuario,
+  agregarMMRAdmin,
+  quitarMMRAdmin
 };
