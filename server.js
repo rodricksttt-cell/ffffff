@@ -94,22 +94,27 @@ passport.use(new SteamStrategy({
 
 // Serializar usuario
 passport.serializeUser((user, done) => {
-  done(null, user.id);
+  console.log('[SERIALIZE] user keys:', Object.keys(user || {}), 'id:', user?.id);
+  done(null, String(user?.id || ''));
 });
 
-// Deserializar usuario
 passport.deserializeUser((id, done) => {
+  console.log('[DESERIALIZE] id:', id);
+  if (!id) {
+    console.error('[DESERIALIZE] sin id, retorno null');
+    return done(null, null);
+  }
   obtenerUsuario(id, (err, user) => {
+    console.log('[DESERIALIZE] obtenerUsuario result:', err, user && Object.keys(user), id);
+    if (err) console.error('[DESERIALIZE] error obtenerUsuario:', err);
     if (err) return done(err);
     if (!user) {
-      // Usuario no existe en BD, crear entrad
-      crearOActualizarUsuario(id, 'Steam_' + id.slice(-6), null, (err) => {
-        if (err) return done(err);
-        obtenerUsuario(id, done);
-      });
-    } else {
-      done(null, user);
+      console.warn('[DESERIALIZE] usuario no encontrado en BD, retorno null');
+      return done(null, null);
     }
+    user.id = String(user.id || user.steamID || id);
+    console.log('[DESERIALIZE] retornando usuario:', user.id);
+    done(null, user);
   });
 });
 
