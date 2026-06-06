@@ -638,12 +638,17 @@ app.get('/auth/steam', passport.authenticate('steam'));
 app.get('/auth/steam/return',
   passport.authenticate('steam', { failureRedirect: '/pages/login.html' }),
   (req, res) => {
-    // Crear o actualizar usuario en BD
+    console.log('[STEAM CALLBACK] Usuario autenticado:', req.user?.displayName, req.user?.id);
+    console.log('[STEAM CALLBACK] Steam Return URL efectiva:', process.env.STEAM_RETURN_URL);
     const steamID = req.user.id || (req.user._json && req.user._json.steamid);
     const username = req.user.displayName || `Steam_${(steamID||'').slice(-6)}`;
     const avatar = (req.user._json && (req.user._json.avatarfull || req.user._json.avatar)) || null;
     crearOActualizarUsuario(steamID, username, avatar, (err) => {
-      if (err) console.error('Error creando usuario:', err);
+      if (err) {
+        console.error('[STEAM CALLBACK] Error creando usuario:', err);
+        return res.status(500).send('Error creando usuario');
+      }
+      console.log('[STEAM CALLBACK] Usuario creado/actualizado, redirigiendo a https://www.matchdota.com/');
       res.redirect('https://www.matchdota.com/');
     });
   }
