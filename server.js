@@ -42,17 +42,21 @@ const {
 } = require("./db");
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
 
-
-// Configurar sesiones
 app.use(cookieParser());
 app.use(
   session({
-    secret: "tu-clave-secreta-aqui", // Cambia esto por algo seguro
+    secret: process.env.SESSION_SECRET || "matchdota-secret-2024-seguro",
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false,
+    cookie: {
+      secure: false,
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000
+    }
   })
 );
 
@@ -628,6 +632,7 @@ app.post('/api/auth/unlink', (req, res) => {
 
 // Ruta principal
 app.get("/", (req, res) => {
+  console.log('[ROOT] isAuthenticated:', req.isAuthenticated(), 'user:', req.user?.id);
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
@@ -639,7 +644,7 @@ app.get('/auth/steam/return',
   passport.authenticate('steam', { failureRedirect: '/pages/login.html' }),
   (req, res) => {
     console.log('[STEAM CALLBACK] Usuario autenticado:', req.user?.displayName, req.user?.id);
-    console.log('[STEAM CALLBACK] Steam Return URL efectiva:', process.env.STEAM_RETURN_URL);
+    console.log('[STEAM CALLBACK] isAuthenticated:', req.isAuthenticated());
     const steamID = req.user.id || (req.user._json && req.user._json.steamid);
     const username = req.user.displayName || `Steam_${(steamID||'').slice(-6)}`;
     const avatar = (req.user._json && (req.user._json.avatarfull || req.user._json.avatar)) || null;
@@ -648,8 +653,8 @@ app.get('/auth/steam/return',
         console.error('[STEAM CALLBACK] Error creando usuario:', err);
         return res.status(500).send('Error creando usuario');
       }
-      console.log('[STEAM CALLBACK] Usuario creado/actualizado, redirigiendo a https://www.matchdota.com/');
-      res.redirect('https://www.matchdota.com/');
+      console.log('[STEAM CALLBACK] Usuario creado/actualizado, sesión guardada. Redirigiendo a /');
+      res.redirect('/');
     });
   }
 );
