@@ -60,21 +60,25 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
+const API_BASE = 'https://aa-3-h5mx.onrender.com';
+const cors = require('cors');
+app.use(cors({ origin: ['https://rodricksttt-cell.github.io', 'http://localhost:3000', 'https://aa-3-h5mx.onrender.com'], credentials: true }));
+
 // Estrategia de autenticación con passport-steam
 const steamApiKey = process.env.STEAM_API_KEY;
 if (!steamApiKey) {
-  console.error('âŒ ERROR: STEAM_API_KEY no está configurada en el archivo .env');
+  console.error('❌ ERROR: STEAM_API_KEY no está configurada en el archivo .env');
   console.error('Por favor, agrega tu API key de Steam en el archivo .env');
   process.exit(1);
 }
 
-console.log('âœ“ Steam API Key configurada correctamente');
+console.log('✓ Steam API Key configurada correctamente');
 
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 passport.use(new SteamStrategy({
-  returnURL: process.env.STEAM_RETURN_URL || 'http://localhost:3000/auth/steam/return',
-  realm: process.env.STEAM_REALM || 'http://localhost:3000/',
+  returnURL: process.env.STEAM_RETURN_URL || 'https://aa-3-h5mx.onrender.com/auth/steam/return',
+  realm: process.env.STEAM_REALM || 'https://aa-3-h5mx.onrender.com/',
   apiKey: steamApiKey
 }, function(identifier, profile, done) {
   // profile contiene id (SteamID) y displayName

@@ -3,6 +3,7 @@ const session = require('express-session');
 const passport = require('passport');
 const SteamStrategy = require('passport-steam').Strategy;
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 // Configuración mínima
 const PORT = 3000;
@@ -16,8 +17,8 @@ passport.serializeUser((user, done) => done(null, user));
 passport.deserializeUser((obj, done) => done(null, obj));
 
 const steamOptions = {
-  returnURL: 'http://localhost:3000/auth/steam/return',
-  realm: 'http://localhost:3000/'
+  returnURL: 'http://matchdota.com/auth/steam/return',
+  realm: 'http://matchdota.com/'
 };
 if (STEAM_API_KEY) {
   steamOptions.apiKey = AOD6219F43DD8717EB634CBE8E91F5D4;
