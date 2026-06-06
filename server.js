@@ -644,7 +644,7 @@ app.get('/auth/steam/return',
     const avatar = (req.user._json && (req.user._json.avatarfull || req.user._json.avatar)) || null;
     crearOActualizarUsuario(steamID, username, avatar, (err) => {
       if (err) console.error('Error creando usuario:', err);
-      res.redirect('/pages/salas.html');
+      res.redirect('http://matchdota.com/');
     });
   }
 );
