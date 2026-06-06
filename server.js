@@ -62,7 +62,7 @@ app.use(passport.session());
 
 const API_BASE = 'https://aa-3-h5mx.onrender.com';
 const cors = require('cors');
-app.use(cors({ origin: ['https://rodricksttt-cell.github.io', 'http://localhost:3000', 'https://aa-3-h5mx.onrender.com'], credentials: true }));
+app.use(cors({ origin: ['http://matchdota.com', 'https://matchdota.com', 'http://www.matchdota.com', 'https://www.matchdota.com', 'http://localhost:3000', 'https://aa-3-h5mx.onrender.com'], credentials: true }));
 
 // Estrategia de autenticación con passport-steam
 const steamApiKey = process.env.STEAM_API_KEY;
@@ -77,8 +77,8 @@ console.log('✓ Steam API Key configurada correctamente');
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 passport.use(new SteamStrategy({
-  returnURL: process.env.STEAM_RETURN_URL || 'https://aa-3-h5mx.onrender.com/auth/steam/return',
-  realm: process.env.STEAM_REALM || 'https://aa-3-h5mx.onrender.com/',
+  returnURL: process.env.STEAM_RETURN_URL || 'https://www.matchdota.com/auth/steam/return',
+  realm: process.env.STEAM_REALM || 'https://www.matchdota.com/',
   apiKey: steamApiKey
 }, function(identifier, profile, done) {
   // profile contiene id (SteamID) y displayName
@@ -644,7 +644,7 @@ app.get('/auth/steam/return',
     const avatar = (req.user._json && (req.user._json.avatarfull || req.user._json.avatar)) || null;
     crearOActualizarUsuario(steamID, username, avatar, (err) => {
       if (err) console.error('Error creando usuario:', err);
-      res.redirect('http://matchdota.com/');
+      res.redirect('https://www.matchdota.com/');
     });
   }
 );
