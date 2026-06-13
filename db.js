@@ -144,6 +144,131 @@ db.run(`ALTER TABLE usuarios ADD COLUMN avatar TEXT`, (err) => {
     )
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS retiros (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      steamID TEXT NOT NULL,
+      username TEXT,
+      monto REAL NOT NULL,
+      moneda TEXT DEFAULT 'PEN',
+      monto_soles REAL NOT NULL,
+      metodo TEXT,
+      cuenta TEXT,
+      observacion TEXT,
+      estado TEXT DEFAULT 'pendiente',
+      admin_id TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID),
+      FOREIGN KEY(admin_id) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS saldo_movimientos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_steamID TEXT NOT NULL,
+      admin_steamID TEXT,
+      tipo TEXT NOT NULL,
+      monto REAL NOT NULL,
+      moneda TEXT DEFAULT 'PEN',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(usuario_steamID) REFERENCES usuarios(steamID),
+      FOREIGN KEY(admin_steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS donaciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      steamID TEXT NOT NULL,
+      username TEXT,
+      monto REAL NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  ['moneda', 'cuenta', 'observacion', 'updated_at'].forEach(column => {
+    db.run(`ALTER TABLE retiros ADD COLUMN ${column} TEXT`, (err) => {
+      if (err && !err.message.includes('duplicate column')) {
+        console.error('Error agregando columna retiros.' + column + ':', err.message);
+      }
+    });
+  });
+
+  db.run(`ALTER TABLE retiros ADD COLUMN monto_soles REAL`, (err) => {
+    if (err && !err.message.includes('duplicate column')) {
+      console.error('Error agregando columna retiros.monto_soles:', err.message);
+    }
+  });
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS buzon_mensajes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      steamID TEXT NOT NULL,
+      tipo TEXT DEFAULT 'aviso',
+      titulo TEXT NOT NULL,
+      mensaje TEXT NOT NULL,
+      leido INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS chat_mensajes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      steamID TEXT NOT NULL,
+      username TEXT NOT NULL,
+      mensaje TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS dnmc_questions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      steamID TEXT NOT NULL,
+      username TEXT,
+      pregunta TEXT NOT NULL,
+      respuesta TEXT NOT NULL,
+      ganadores INTEGER NOT NULL DEFAULT 1,
+      premio REAL NOT NULL DEFAULT 0,
+      estado TEXT DEFAULT 'activo',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      ended_at DATETIME
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS dnmc_winners (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      question_id INTEGER NOT NULL,
+      steamID TEXT NOT NULL,
+      username TEXT,
+      premio REAL NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(question_id) REFERENCES dnmc_questions(id),
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS dnmc_answers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      question_id INTEGER NOT NULL,
+      steamID TEXT NOT NULL,
+      username TEXT,
+      mensaje TEXT,
+      correcto INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(question_id) REFERENCES dnmc_questions(id),
+      FOREIGN KEY(steamID) REFERENCES usuarios(steamID)
+    )
+  `);
+
 });
 
 // Lista de SteamIDs de administradores
@@ -216,6 +341,7 @@ function obtenerRanking(callback) {
   db.all(`SELECT steamID, username, mmr, wins, losses, rank, avatar,
     COALESCE((SELECT SUM(mm.mmr_change) FROM partidas mm WHERE mm.winner_steamID = usuarios.steamID AND strftime('%Y-%m', mm.created_at) = strftime('%Y-%m', 'now')), 0) as mmr_mes
     FROM usuarios
+    WHERE COALESCE(es_admin, 0) = 0 AND COALESCE(username, '') <> 'developer'
     ORDER BY mmr DESC LIMIT 100`, callback);
 }
 
@@ -340,7 +466,7 @@ function agregarSaldoAdmin(steamID, monto, adminId, moneda, callback) {
         if (err) return db.run('ROLLBACK', () => callback(err));
         if (this.changes === 0) return db.run('ROLLBACK', () => callback(new Error('Usuario no encontrado')));
 
-        db.run('INSERT INTO recargas (steamID, monto, moneda, estado, admin_id) VALUES (?, ?, ?, "aprobada", ?)', [steamID, monto, moneda || 'PEN', adminId], (err) => {
+        db.run('INSERT INTO saldo_movimientos (usuario_steamID, admin_steamID, tipo, monto, moneda) VALUES (?, ?, "agregado", ?, ?)', [steamID, adminId, monto, moneda || 'PEN'], (err) => {
           if (err) return db.run('ROLLBACK', () => callback(err));
           db.run('COMMIT', callback);
         });
@@ -405,14 +531,41 @@ function quitarSaldoAdmin(steamID, monto, adminId, callback) {
 
       db.run('UPDATE usuarios SET saldo = saldo - ? WHERE steamID = ?', [amount, steamID], function(err) {
         if (err) return db.run('ROLLBACK', () => callback(err));
-        // Log action in partidas table as admin action with mmr_change 0
-        db.run('INSERT INTO partidas (winner_steamID, loser_steamID, mmr_change) VALUES (?, ?, 0)', [adminId, steamID], (err) => {
+        db.run('INSERT INTO saldo_movimientos (usuario_steamID, admin_steamID, tipo, monto, moneda) VALUES (?, ?, "quitado", ?, "PEN")', [steamID, adminId, amount], (err) => {
           if (err) return db.run('ROLLBACK', () => callback(err));
-db.run('COMMIT', callback);
-         });
+          db.run('COMMIT', callback);
+        });
        });
      });
    });
+}
+
+function obtenerSaldoMovimientos(callback) {
+  db.all(`
+    SELECT
+      m.*,
+      u.username AS usuario_nombre,
+      a.username AS admin_nombre
+    FROM saldo_movimientos m
+    LEFT JOIN usuarios u ON m.usuario_steamID = u.steamID
+    LEFT JOIN usuarios a ON m.admin_steamID = a.steamID
+    ORDER BY m.created_at DESC, m.id DESC
+    LIMIT 100
+  `, callback);
+}
+
+function registrarDonacion(steamID, username, monto, callback) {
+  const amount = Number(monto || 0);
+  if (!steamID || !amount || amount <= 0) return callback(new Error('Donación inválida'));
+  db.run(
+    'INSERT INTO donaciones (steamID, username, monto) VALUES (?, ?, ?)',
+    [steamID, username || steamID, amount],
+    callback
+  );
+}
+
+function obtenerTotalDonado(callback) {
+  db.get('SELECT COALESCE(SUM(monto), 0) AS total FROM donaciones', callback);
 }
 
 function agregarMMRAdmin(steamID, mmr, adminId, callback) {
@@ -568,6 +721,250 @@ function actualizarRolesUsuario(steamID, rolesArray, callback) {
   db.run('UPDATE usuarios SET roles = ? WHERE steamID = ?', [rolesStr, steamID], callback);
 }
 
+function crearRetiro(steamID, username, monto, moneda, metodo, cuenta, observacion, callback) {
+  const montoNumero = Number(monto);
+  const monedaFinal = moneda || 'PEN';
+  const tasas = { PEN: 1, ARS: 0.00237, USD: 3.40 };
+  const tasa = tasas[monedaFinal] || 1;
+  const montoSoles = montoNumero / tasa;
+
+  if (!steamID) return callback(new Error('SteamID requerido'));
+  if (!montoNumero || montoNumero <= 0) return callback(new Error('Monto inválido'));
+  if (!metodo) return callback(new Error('Método de pago requerido'));
+  if (!cuenta || !cuenta.trim()) return callback(new Error('Número o cuenta requerida'));
+  if (montoSoles <= 0) return callback(new Error('Monto inválido'));
+
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+
+    db.get('SELECT steamID, saldo FROM usuarios WHERE steamID = ?', [steamID], (err, user) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      if (!user) return db.run('ROLLBACK', () => callback(new Error('Usuario no encontrado')));
+      if ((user.saldo || 0) < montoSoles) return db.run('ROLLBACK', () => callback(new Error('Saldo insuficiente')));
+
+      db.run('UPDATE usuarios SET saldo = saldo - ? WHERE steamID = ?', [montoSoles, steamID], (err) => {
+        if (err) return db.run('ROLLBACK', () => callback(err));
+
+        db.run(
+          'INSERT INTO retiros (steamID, username, monto, moneda, monto_soles, metodo, cuenta, observacion, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, "pendiente")',
+          [steamID, username || '', montoNumero, monedaFinal, montoSoles, metodo, cuenta.trim(), observacion || ''],
+          (err) => {
+            if (err) return db.run('ROLLBACK', () => callback(err));
+            db.run('COMMIT', callback);
+          }
+        );
+      });
+    });
+  });
+}
+
+function obtenerRetirosPendientes(callback) {
+  db.all(`SELECT r.*, u.username as nombre_usuario, u.wsp_numero FROM retiros r LEFT JOIN usuarios u ON r.steamID = u.steamID WHERE r.estado = 'pendiente' ORDER BY r.created_at DESC`, callback);
+}
+
+function aprobarRetiro(retiroId, adminId, callback) {
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+
+    db.get('SELECT * FROM retiros WHERE id = ?', [retiroId], (err, retiro) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      if (!retiro) return db.run('ROLLBACK', () => callback(new Error('Retiro no encontrado')));
+      if (retiro.estado === 'aprobado') return db.run('COMMIT', callback);
+
+      const simbolo = { PEN: 'S/', ARS: '$', USD: 'US$' }[retiro.moneda] || 'S/';
+      const titulo = 'Retiro aprobado';
+      const mensaje = `Tu retiro de ${simbolo} ${Number(retiro.monto || 0).toFixed(2)} fue aprobado. Método: ${retiro.metodo || 'N/A'} - Cuenta/Número: ${retiro.cuenta || 'N/A'}. Fecha de aprobación: ${new Date().toLocaleString()}.`;
+
+      db.run('UPDATE retiros SET estado = "aprobado", admin_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [adminId, retiroId], (err) => {
+        if (err) return db.run('ROLLBACK', () => callback(err));
+
+        db.run(
+          'INSERT INTO buzon_mensajes (steamID, tipo, titulo, mensaje) VALUES (?, "retiro_aprobado", ?, ?)',
+          [retiro.steamID, titulo, mensaje],
+          (err) => {
+            if (err) return db.run('ROLLBACK', () => callback(err));
+            db.run('COMMIT', callback);
+          }
+        );
+      });
+    });
+  });
+}
+
+function obtenerBuzonUsuario(steamID, callback) {
+  db.all('SELECT * FROM buzon_mensajes WHERE steamID = ? ORDER BY created_at DESC, id DESC', [steamID], callback);
+}
+
+function obtenerBuzonNoLeidoCount(steamID, callback) {
+  db.get('SELECT COUNT(*) as count FROM buzon_mensajes WHERE steamID = ? AND leido = 0', [steamID], callback);
+}
+
+function marcarBuzonLeido(steamID, callback) {
+  db.run('UPDATE buzon_mensajes SET leido = 1 WHERE steamID = ? AND leido = 0', [steamID], callback);
+}
+
+function crearChatMensaje(steamID, username, mensaje, callback) {
+  if (!steamID) return callback(new Error('SteamID requerido'));
+  if (!mensaje || !mensaje.trim()) return callback(new Error('Mensaje vacío'));
+  const texto = mensaje.trim().slice(0, 280);
+  db.run(
+    'INSERT INTO chat_mensajes (steamID, username, mensaje) VALUES (?, ?, ?)',
+    [steamID, username || steamID, texto],
+    callback
+  );
+}
+
+function obtenerChatMensajes(callback) {
+  db.all(
+    `SELECT c.id, c.steamID, c.username, u.avatar AS avatar, c.mensaje, c.created_at
+     FROM chat_mensajes c
+     LEFT JOIN usuarios u ON c.steamID = u.steamID
+     ORDER BY c.created_at DESC, c.id DESC
+     LIMIT 80`,
+    callback
+  );
+}
+
+function crearDnmcPregunta(steamID, username, pregunta, respuesta, ganadores, premio, callback) {
+  const winners = Math.max(1, Math.min(10, Number(ganadores || 1)));
+  const prize = Math.max(0, Number(premio || 0));
+  if (!pregunta || !pregunta.trim()) return callback(new Error('Pregunta requerida'));
+  if (!respuesta || !respuesta.trim()) return callback(new Error('Respuesta requerida'));
+  if (prize <= 0) return callback(new Error('Premio inválido'));
+
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+    db.run('UPDATE dnmc_questions SET estado = "finalizada", ended_at = CURRENT_TIMESTAMP WHERE estado = "activo"', (err) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      db.run(
+        'INSERT INTO dnmc_questions (steamID, username, pregunta, respuesta, ganadores, premio, estado) VALUES (?, ?, ?, ?, ?, ?, "activo")',
+        [steamID, username || steamID, pregunta.trim(), respuesta.trim(), winners, prize],
+        function(err) {
+          if (err) return db.run('ROLLBACK', () => callback(err));
+          const questionId = this.lastID;
+          db.run('COMMIT', (err) => callback(err, { id: questionId, ganadores: winners, premio: prize }));
+        }
+      );
+    });
+  });
+}
+
+function obtenerPreguntaDnmcActiva(callback) {
+  db.get(
+    `SELECT id, steamID, username, pregunta, ganadores, premio, created_at
+     FROM dnmc_questions
+     WHERE estado = 'activo'
+     ORDER BY created_at DESC, id DESC
+     LIMIT 1`,
+    callback
+  );
+}
+
+function obtenerGanadoresDnmc(questionId, callback) {
+  db.all('SELECT * FROM dnmc_winners WHERE question_id = ? ORDER BY created_at ASC, id ASC', [questionId], callback);
+}
+
+function obtenerTotalDineroDnmc(callback) {
+  db.get(`
+    SELECT
+      COALESCE(SUM(premio * ganadores), 0) AS total_premios,
+      COALESCE((SELECT SUM(premio) FROM dnmc_winners), 0) AS total_pagado
+    FROM dnmc_questions
+  `, callback);
+}
+
+function responderDnmcPregunta(questionId, steamID, username, mensaje, callback) {
+  if (!questionId || !steamID || !mensaje || !mensaje.trim()) return callback(new Error('Datos inválidos'));
+  const respuestaUsuario = normalizarTexto(mensaje);
+
+  db.get('SELECT * FROM dnmc_questions WHERE id = ? AND estado = "activo"', [questionId], (err, question) => {
+    if (err) return callback(err);
+    if (!question) return callback(null, { ganador: false, motivo: 'No hay pregunta activa' });
+
+    db.get('SELECT * FROM dnmc_winners WHERE question_id = ? AND steamID = ?', [questionId, steamID], (err, winner) => {
+      if (err) return callback(err);
+      if (winner) return callback(null, { ganador: false, motivo: 'Ya ganaste este dnmc' });
+
+      db.get('SELECT COUNT(*) as count FROM dnmc_winners WHERE question_id = ?', [questionId], (err, row) => {
+        if (err) return callback(err);
+        const ganadoresActuales = row?.count || 0;
+        if (ganadoresActuales >= question.ganadores) {
+          db.run('UPDATE dnmc_questions SET estado = "finalizada", ended_at = CURRENT_TIMESTAMP WHERE id = ?', [questionId], () => {});
+          return callback(null, { ganador: false, motivo: 'Se completaron los ganadores' });
+        }
+
+        db.run('INSERT INTO dnmc_answers (question_id, steamID, username, mensaje, correcto) VALUES (?, ?, ?, ?, ?)', [questionId, steamID, username || steamID, mensaje.trim().slice(0, 280), respuestaUsuario === normalizarTexto(question.respuesta) ? 1 : 0], (err) => {
+          if (err) return callback(err);
+          if (respuestaUsuario !== normalizarTexto(question.respuesta)) {
+            return callback(null, { ganador: false, motivo: 'Respuesta incorrecta' });
+          }
+
+          db.run('BEGIN TRANSACTION', (err) => {
+            if (err) return callback(err);
+            db.run('INSERT INTO dnmc_winners (question_id, steamID, username, premio) VALUES (?, ?, ?, ?)', [questionId, steamID, username || steamID, question.premio], (err) => {
+              if (err) return db.run('ROLLBACK', () => callback(err));
+              db.run('UPDATE usuarios SET saldo = saldo + ? WHERE steamID = ?', [question.premio, steamID], (err) => {
+                if (err) return db.run('ROLLBACK', () => callback(err));
+                db.get('SELECT COUNT(*) as count FROM dnmc_winners WHERE question_id = ?', [questionId], (err, remainingRow) => {
+                  if (err) return db.run('ROLLBACK', () => callback(err));
+                  const restantes = Math.max(0, question.ganadores - (remainingRow?.count || 0));
+                  const finalizarPregunta = () => {
+                    if (restantes <= 0) {
+                      db.run('UPDATE dnmc_questions SET estado = "finalizada", ended_at = CURRENT_TIMESTAMP WHERE id = ?', [questionId], (err) => {
+                        if (err) return db.run('ROLLBACK', () => callback(err));
+                        db.run('COMMIT', (err) => {
+                          if (err) return callback(err);
+                          callback(null, { ganador: true, premio: question.premio, restantes, mensaje: 'Ganaste S/ ' + Number(question.premio).toFixed(2) });
+                        });
+                      });
+                    } else {
+                      db.run('COMMIT', (err) => {
+                        if (err) return callback(err);
+                        db.run('INSERT INTO chat_mensajes (steamID, username, mensaje) VALUES (?, ?, ?)', [question.steamID, 'DNMC', 'DNMC: ' + (username || steamID) + ' ganó S/ ' + Number(question.premio).toFixed(2) + ' respondiendo la pregunta'], () => {});
+                        callback(null, { ganador: true, premio: question.premio, restantes, mensaje: 'Ganaste S/ ' + Number(question.premio).toFixed(2) });
+                      });
+                    }
+                  };
+                  finalizarPregunta();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+function normalizarTexto(texto) {
+  return String(texto || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function rechazarRetiro(retiroId, adminId, callback) {
+  db.run('BEGIN TRANSACTION', (err) => {
+    if (err) return callback(err);
+
+    db.get('SELECT * FROM retiros WHERE id = ?', [retiroId], (err, retiro) => {
+      if (err) return db.run('ROLLBACK', () => callback(err));
+      if (!retiro) return db.run('ROLLBACK', () => callback(new Error('Retiro no encontrado')));
+
+      db.run('UPDATE retiros SET estado = "rechazado", admin_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [adminId, retiroId], (err) => {
+        if (err) return db.run('ROLLBACK', () => callback(err));
+
+        db.run('UPDATE usuarios SET saldo = saldo + ? WHERE steamID = ?', [retiro.monto_soles, retiro.steamID], (err) => {
+          if (err) return db.run('ROLLBACK', () => callback(err));
+          db.run('COMMIT', callback);
+        });
+      });
+    });
+  });
+}
+
 module.exports = {
   db,
   crearOActualizarUsuario,
@@ -583,6 +980,9 @@ module.exports = {
   obtenerApuestasUsuario,
   actualizarApuesta,
   agregarSaldoAdmin,
+  obtenerSaldoMovimientos,
+  registrarDonacion,
+  obtenerTotalDonado,
   banUser,
   unbanUser,
   quitarSaldoAdmin,
@@ -602,5 +1002,19 @@ module.exports = {
   obtenerRolesUsuario,
   actualizarRolesUsuario,
   agregarMMRAdmin,
-  quitarMMRAdmin
+  quitarMMRAdmin,
+  crearRetiro,
+  obtenerRetirosPendientes,
+  aprobarRetiro,
+  rechazarRetiro,
+  obtenerBuzonUsuario,
+  obtenerBuzonNoLeidoCount,
+  marcarBuzonLeido,
+  crearChatMensaje,
+  obtenerChatMensajes,
+  crearDnmcPregunta,
+  obtenerPreguntaDnmcActiva,
+  obtenerGanadoresDnmc,
+  obtenerTotalDineroDnmc,
+  responderDnmcPregunta
 };

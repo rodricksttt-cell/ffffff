@@ -55,7 +55,7 @@ npm start
 #### **Test 4: Sistema de Recargas**
 1. Abre: `http://localhost:3000/pages/recargas.html`
 2. Ingresa monto S/ 5 o más
-3. Ingresa número WSP: `+51987654321`
+3. Ingresa número WSP: `9XXXXXXXX`
 4. Sube una imagen como QR (cualquier imagen)
 5. Click en "Iniciar Recarga"
 

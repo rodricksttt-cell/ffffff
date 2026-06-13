@@ -19,6 +19,9 @@ const {
   obtenerApuestasUsuario,
   actualizarApuesta,
   agregarSaldoAdmin,
+  obtenerSaldoMovimientos,
+  registrarDonacion,
+  obtenerTotalDonado,
   agregarMMRAdmin,
   quitarMMRAdmin,
   banUser,
@@ -38,7 +41,21 @@ const {
   aprobarReporte,
   rechazarReporte,
   obtenerRolesUsuario,
-  actualizarRolesUsuario
+  actualizarRolesUsuario,
+  crearRetiro,
+  obtenerRetirosPendientes,
+  aprobarRetiro,
+  rechazarRetiro,
+  obtenerBuzonUsuario,
+  obtenerBuzonNoLeidoCount,
+  marcarBuzonLeido,
+  crearChatMensaje,
+  obtenerChatMensajes,
+  crearDnmcPregunta,
+  obtenerPreguntaDnmcActiva,
+  obtenerGanadoresDnmc,
+  obtenerTotalDineroDnmc,
+  responderDnmcPregunta
 } = require("./db");
 
 const app = express();
@@ -64,9 +81,9 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
-const API_BASE = 'https://aa-3-h5mx.onrender.com';
+const API_BASE = 'https://ffffff.onrender.com';
 const cors = require('cors');
-app.use(cors({ origin: ['http://matchdota.com', 'https://matchdota.com', 'http://www.matchdota.com', 'https://www.matchdota.com', 'http://localhost:3000', 'https://aa-3-h5mx.onrender.com'], credentials: true }));
+app.use(cors({ origin: ['http://matchdota.com', 'https://matchdota.com', 'http://www.matchdota.com', 'https://www.matchdota.com', 'https://ffffff.onrender.com'], credentials: true }));
 
 // Estrategia de autenticación con passport-steam
 const steamApiKey = process.env.STEAM_API_KEY;
@@ -169,6 +186,15 @@ const PRICE_ENTRY_SMALL = 3;
 const PRICE_ENTRY_BIG = 3;
 const PRICE_ENTRY_BIG_USED_FOR_LEAVE = 3;
 
+function puedeUsarDnmc(user) {
+  if (!user) return false;
+  if (Number(user.es_admin || 0) === 1) return true;
+  const developerIds = (process.env.DEVELOPER_STEAM_IDS || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean);
+  return developerIds.includes(String(user.id || user.steamID || ''));
+}
 
 // Consulta estado de match por polling (cliente/admin)
 function getMatchForClient(sala) {
@@ -646,7 +672,7 @@ app.get('/auth/steam', passport.authenticate('steam'));
 
 // Callback de autenticación Steam
 app.get('/auth/steam/return',
-  passport.authenticate('steam', { failureRedirect: '/pages/login.html' }),
+  passport.authenticate('steam', { failureRedirect: '/?error=steam' }),
   (req, res) => {
     console.log('[STEAM CALLBACK] Usuario autenticado:', req.user?.displayName, req.user?.id);
     console.log('[STEAM CALLBACK] isAuthenticated:', req.isAuthenticated());
@@ -817,6 +843,187 @@ app.post("/api/admin/recargas/rechazar", (req, res) => {
   });
 });
 
+app.post("/api/retiros", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  const { monto, moneda, metodo, cuenta, observacion } = req.body || {};
+  crearRetiro(req.user.id, req.user.displayName, monto, moneda, metodo, cuenta, observacion, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    res.json({ success: true, message: "Solicitud de retiro enviada" });
+  });
+});
+
+app.get("/api/admin/retiros", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) {
+      return res.status(403).json({ error: "Acceso denegado" });
+    }
+
+    obtenerRetirosPendientes((err, retiros) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(retiros);
+    });
+  });
+});
+
+app.post("/api/admin/retiros/aprobar", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) {
+      return res.status(403).json({ error: "Acceso denegado" });
+    }
+
+    aprobarRetiro(req.body.retiroId, req.user.id, (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ success: true });
+    });
+  });
+});
+
+app.post("/api/admin/retiros/rechazar", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) {
+      return res.status(403).json({ error: "Acceso denegado" });
+    }
+
+    rechazarRetiro(req.body.retiroId, req.user.id, (err) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ success: true });
+    });
+  });
+});
+
+app.get("/api/buzon", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerBuzonUsuario(req.user.id, (err, mensajes) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(mensajes || []);
+  });
+});
+
+app.get("/api/buzon/no-leido", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  obtenerBuzonNoLeidoCount(req.user.id, (err, row) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ count: row && row.count ? row.count : 0 });
+  });
+});
+
+app.post("/api/buzon/leer", (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
+
+  marcarBuzonLeido(req.user.id, (err) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ success: true });
+  });
+});
+
+app.get('/api/chat/mensajes', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerChatMensajes((err, mensajes) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json(mensajes || []);
+  });
+});
+
+app.post('/api/chat/mensajes', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    const username = (user && user.username) || req.user.displayName || 'Usuario Steam';
+    crearChatMensaje(req.user.id, username, req.body.mensaje || '', (err) => {
+      if (err) return res.status(400).json({ error: err.message });
+      res.json({ success: true });
+    });
+  });
+});
+
+app.get('/api/dnmc/can-use', (req, res) => {
+  if (!req.isAuthenticated()) return res.json({ canUse: false });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ canUse: puedeUsarDnmc(user) });
+  });
+});
+
+app.get('/api/dnmc/active', (req, res) => {
+  obtenerPreguntaDnmcActiva((err, question) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!question) return res.json({ question: null });
+    obtenerGanadoresDnmc(question.id, (err, winners) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({
+        question: {
+          ...question,
+          ganadoresActuales: winners.length,
+          ganadoresNombres: winners.map(w => w.username || w.steamID)
+        }
+      });
+    });
+  });
+});
+
+app.get('/api/dnmc/dynamics-total', (req, res) => {
+  obtenerTotalDineroDnmc((err, row) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({
+      total_premios: Number(row?.total_premios || 0),
+      total_pagado: Number(row?.total_pagado || 0)
+    });
+  });
+});
+
+app.post('/api/dnmc/answer', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    const username = (user && user.username) || req.user.displayName || 'Usuario Steam';
+    responderDnmcPregunta(req.body.questionId, req.user.id, username, req.body.mensaje || '', (err, result) => {
+      if (err) return res.status(400).json({ error: err.message });
+      res.json(result || { ganador: false });
+    });
+  });
+});
+
+app.post('/api/admin/dnmc/create', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!puedeUsarDnmc(user)) return res.status(403).json({ error: 'Acceso denegado' });
+    const { pregunta, respuesta, ganadores, premio } = req.body || {};
+    crearDnmcPregunta(req.user.id, user.username || req.user.displayName || 'Admin', pregunta, respuesta, ganadores, premio, (err, question) => {
+      if (err) return res.status(400).json({ error: err.message });
+      res.json({ success: true, question });
+    });
+  });
+});
+
+app.get('/api/admin/dnmc', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!puedeUsarDnmc(user)) return res.status(403).json({ error: 'Acceso denegado' });
+    const db = require('./db').db;
+    db.all(`
+      SELECT q.*,
+        (SELECT COUNT(*) FROM dnmc_winners w WHERE w.question_id = q.id) as ganadores_actuales
+      FROM dnmc_questions q
+      ORDER BY q.created_at DESC, q.id DESC
+      LIMIT 20
+    `, (err, rows) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(rows || []);
+    });
+  });
+});
+
 // Admin agregar saldo a usuario
 app.post("/api/admin/agregar-saldo", (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ error: "No autenticado" });
@@ -925,6 +1132,17 @@ app.post('/api/admin/quitar-saldo', (req, res) => {
     quitarSaldoAdmin(steamID, amount, req.user.id, (err) => {
       if (err) return res.status(400).json({ error: err.message });
       res.json({ success: true, message: `Se ha quitado ${symbol} ${amount.toFixed(2)} a ${steamID}` });
+    });
+  });
+});
+
+app.get('/api/admin/saldo-movimientos', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) return res.status(403).json({ error: 'Acceso denegado' });
+    obtenerSaldoMovimientos((err, movimientos) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json(movimientos || []);
     });
   });
 });
@@ -1097,6 +1315,49 @@ app.get('/api/site/home-title', (req, res) => {
   );
 });
 
+// Obtener total donado de toda la historia
+app.get('/api/donaciones/total', (req, res) => {
+  obtenerTotalDonado((err, row) => {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ total: Number(row?.total || 0) });
+  });
+});
+
+// Donar saldo (cliente -> developer/VPS)
+app.post('/api/donar', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+
+  const { monto } = req.body || {};
+  const amount = Number(monto);
+  if (!amount || amount <= 0) return res.status(400).json({ error: 'Monto inválido' });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user) return res.status(500).json({ error: 'No se pudo obtener usuario' });
+
+    const saldoActual = Number(user.saldo || 0);
+    if (saldoActual < amount) return res.status(400).json({ error: 'Saldo insuficiente' });
+
+    const db = require('./db').db;
+    db.run('BEGIN TRANSACTION', (err2) => {
+      if (err2) return res.status(500).json({ error: err2.message });
+
+      db.run('UPDATE usuarios SET saldo = saldo - ? WHERE steamID = ?', [amount, req.user.id], function(err3) {
+        if (err3) return db.run('ROLLBACK', () => res.status(500).json({ error: err3.message }));
+        if (this.changes === 0) return db.run('ROLLBACK', () => res.status(404).json({ error: 'Usuario no encontrado' }));
+
+        registrarDonacion(req.user.id, user.username || req.user.displayName || 'Usuario Steam', amount, (err4) => {
+          if (err4) return db.run('ROLLBACK', () => res.status(400).json({ error: err4.message }));
+
+          db.run('COMMIT', (err5) => {
+            if (err5) return res.status(500).json({ error: err5.message });
+            res.json({ success: true, message: `Donación de S/ ${amount.toFixed(2)} realizada. ¡Gracias!`, nuevoSaldo: saldoActual - amount });
+          });
+        });
+      });
+    });
+  });
+});
+
 // ===== SISTEMA DE SLIDER DE IMÁGENES =====
 // Obtener imágenes del slider (público)
 app.get('/api/slider-images', (req, res) => {
@@ -1198,8 +1459,186 @@ const io = new Server(server, {
 });
 
 io.on('connection', (socket) => {
-  // Actualmente tu app usa polling para matchmaking (sin cola global con socket).
-  // Este bloque se deja intencionalmente vacío para evitar romper el servidor.
+  console.log('Socket conectado:', socket.id);
+  socket.on('disconnect', () => {
+    console.log('Socket desconectado:', socket.id);
+  });
+});
+
+app.get('/api/online-users', (req, res) => {
+  const onlineCount = io.engine.clientsCount || 0;
+  res.json({ count: onlineCount });
+});
+
+// ===== COLA GLOBAL 5v5 GRATIS =====
+const colaGratis5v5 = [];
+const salasCreadas = [];
+let salaCounter = 1;
+
+function ahoraISO() {
+  return new Date().toISOString();
+}
+
+function generarCodigoSala(length = 6) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < length; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function buscarJugadorEnCola(steamID) {
+  return colaGratis5v5.find(p => p.steamID === steamID);
+}
+
+// ===== ENDPOINTS COLA GLOBAL 5v5 GRATIS =====
+
+// Entrar a cola gratis 5v5
+app.post('/api/cola-gratis/entrar', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+
+  const stId = req.user.id;
+  if (buscarJugadorEnCola(stId)) {
+    return res.status(400).json({ error: 'Ya estás en la cola' });
+  }
+
+  obtenerUsuario(stId, (err, user) => {
+    if (err || !user) return res.status(500).json({ error: 'No se pudo obtener usuario' });
+
+    const avatarUrl = req.user._json && (req.user._json.avatarfull || req.user._json.avatar) || user.avatar || null;
+
+    const jugador = {
+      steamID: user.steamID || stId,
+      username: user.username || req.user.displayName || ('Steam_' + (stId || '').slice(-6)),
+      mmr: user.mmr || 1000,
+      avatar: avatarUrl,
+      joinedAt: ahoraISO()
+    };
+
+    colaGratis5v5.push(jugador);
+
+    io.emit('cola-gratis:update', { cola: safeClone(colaGratis5v5), salas: safeClone(salasCreadas) });
+
+    res.json({ success: true, jugador });
+  });
+});
+
+// Salir de cola gratis 5v5
+app.post('/api/cola-gratis/salir', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+
+  const stId = req.user.id;
+  const idx = colaGratis5v5.findIndex(p => p.steamID === stId);
+  if (idx === -1) return res.status(400).json({ error: 'No estás en la cola' });
+
+  colaGratis5v5.splice(idx, 1);
+
+  io.emit('cola-gratis:update', { cola: safeClone(colaGratis5v5), salas: safeClone(salasCreadas) });
+
+  res.json({ success: true });
+});
+
+// Obtener estado de cola gratis (público + autenticado)
+app.get('/api/cola-gratis/estado', (req, res) => {
+  res.json({
+    cola: safeClone(colaGratis5v5),
+    salas: safeClone(salasCreadas),
+    totalEnCola: colaGratis5v5.length
+  });
+});
+
+// Admin: Crear sala VS desde la cola (selecciona jugadores por equipo, límite 5 por equipo)
+app.post('/api/cola-gratis/admin/crear-sala', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) {
+      return res.status(403).json({ error: 'Acceso denegado' });
+    }
+
+    const { teamA, teamB, nombreSala, contraseñaSala } = req.body || {};
+
+    const MAX_POR_EQUIPO = 5;
+
+    if (!Array.isArray(teamA) || !Array.isArray(teamB)) {
+      return res.status(400).json({ error: 'Debes enviar teamA y teamB' });
+    }
+    if (teamA.length === 0 || teamB.length === 0) {
+      return res.status(400).json({ error: 'Cada equipo debe tener al menos 1 jugador' });
+    }
+    if (teamA.length > MAX_POR_EQUIPO || teamB.length > MAX_POR_EQUIPO) {
+      return res.status(400).json({ error: `Máximo ${MAX_POR_EQUIPO} jugadores por equipo` });
+    }
+
+    const todos = [...teamA, ...teamB];
+    const jugadoresEnColaReales = [];
+
+    for (const sid of todos) {
+      const idx = colaGratis5v5.findIndex(p => p.steamID === sid);
+      if (idx >= 0) {
+        jugadoresEnColaReales.push(sid);
+        colaGratis5v5.splice(idx, 1);
+      }
+    }
+
+    const buscarJugador = (sid) => {
+      const enCola = colaGratis5v5.find(x => x.steamID === sid);
+      if (enCola) return enCola;
+      const enOriginal = jugadoresEnColaReales.includes(sid)
+        ? jugadoresEnColaReales
+        : todos;
+      const p = enOriginal.find(x => x === sid || (typeof x === 'object' && x.steamID === sid));
+      if (!p) return { steamID: sid, username: sid, mmr: 1000, avatar: null };
+      return typeof p === 'object' ? p : { steamID: sid, username: sid, mmr: 1000, avatar: null };
+    };
+
+    const jugadoresA = teamA.map(sid => {
+      const candidato = buscarJugador(sid);
+      if (typeof candidato === 'object' && candidato.steamID) return candidato;
+      return { steamID: sid, username: sid, mmr: 1000, avatar: null };
+    });
+    const jugadoresB = teamB.map(sid => {
+      const candidato = buscarJugador(sid);
+      if (typeof candidato === 'object' && candidato.steamID) return candidato;
+      return { steamID: sid, username: sid, mmr: 1000, avatar: null };
+    });
+
+    const codigoSala = generarCodigoSala(6);
+    const contraseña = contraseñaSala || generarCodigoSala(6);
+    const salaId = salaCounter++;
+    const nombre = nombreSala || 'Sala VS';
+
+    const sala = {
+      salaId,
+      codigoSala,
+      contraseñaSala: contraseña,
+      nombre,
+      teamA: jugadoresA,
+      teamB: jugadoresB,
+      mmrAvgA: jugadoresA.reduce((s, p) => s + (p.mmr || 0), 0) / jugadoresA.length,
+      mmrAvgB: jugadoresB.reduce((s, p) => s + (p.mmr || 0), 0) / jugadoresB.length,
+      createdAt: ahoraISO(),
+      creadoPorAdmin: user.steamID || user.username
+    };
+
+    salasCreadas.push(sala);
+
+    io.emit('cola-gratis:update', { cola: safeClone(colaGratis5v5), salas: safeClone(salasCreadas) });
+    io.emit('cola-gratis:sala-creada', { sala });
+
+    res.json({ success: true, sala });
+  });
+});
+
+// Admin: Limpiar salas antiguas (opcional)
+app.post('/api/cola-gratis/admin/limpiar-salas', (req, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: 'No autenticado' });
+  obtenerUsuario(req.user.id, (err, user) => {
+    if (err || !user || !user.es_admin) return res.status(403).json({ error: 'Acceso denegado' });
+    const antes = salasCreadas.length;
+    salasCreadas.splice(0, salasCreadas.length);
+    io.emit('cola-gratis:update', { cola: safeClone(colaGratis5v5), salas: safeClone(salasCreadas) });
+    res.json({ success: true, eliminadas: antes });
+  });
 });
 
 

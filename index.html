@@ -3,8 +3,9 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title id="home-browser-title">FEKA SALAS</title>
+        <title id="home-browser-title">MatchDota</title>
         <link rel="stylesheet" href="style.css" />
+        <script src="/socket.io/socket.io.js"></script>
         <style>
             /* Small SPA-specific overrides for a clean, professional layout */
             .nav-link { cursor: pointer; }
@@ -12,8 +13,87 @@
             .section.active { display: block; }
             .top-actions { display:flex; gap:12px; align-items:center }
             .small-badge { background:#1A1A1A; padding:6px 10px; border-radius:8px; color:#BDBDBD; border:1px solid rgba(255,45,0,0.4); box-shadow: 0 0 10px rgba(255,45,0,0.15); }
+            .btn-retiro { cursor:pointer; transition:all .2s; }
+            .btn-retiro:hover { background:rgba(255,45,0,0.18); border-color:rgba(255,45,0,0.75); color:#fff; transform:translateY(-1px); }
+            .btn-buzon { cursor:pointer; transition:all .2s; position:relative; }
+            .btn-buzon:hover { background:rgba(255,45,0,0.18); border-color:rgba(255,45,0,0.75); color:#fff; transform:translateY(-1px); }
+            .buzon-badge { min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#FF2D00; color:#fff; font-size:11px; display:inline-flex; align-items:center; justify-content:center; margin-left:6px; }
+            .buzon-list { display:flex; flex-direction:column; gap:10px; max-height:360px; overflow:auto; padding-right:4px; }
+            .buzon-item { background:#0c0c0c; border:1px solid rgba(255,45,0,0.28); border-radius:12px; padding:12px; }
+            .buzon-item.unread { border-color:rgba(255,45,0,0.75); box-shadow:0 0 12px rgba(255,45,0,0.12); }
+            .buzon-item-title { color:#fff; font-weight:800; margin-bottom:6px; }
+            .buzon-item-meta { color:#888; font-size:12px; margin-bottom:8px; }
+            .buzon-item-message { color:#d0d0d0; font-size:14px; line-height:1.45; white-space:pre-wrap; }
+            .floating-recarga-btn { position:fixed; right:22px; bottom:22px; z-index:900; border:none; border-radius:999px; padding:14px 18px; background:#FF2D00; color:#000; font-weight:900; box-shadow:0 0 22px rgba(255,45,0,0.45); cursor:pointer; transition:all .2s; }
+            .floating-recarga-btn:hover { transform:translateY(-3px) scale(1.03); background:#FF4500; box-shadow:0 0 28px rgba(255,45,0,0.65); }
+            .recarga-floating-grid { display:grid; grid-template-columns:180px 1fr; gap:16px; align-items:start; }
+            .recarga-floating-qr { width:180px; height:180px; border-radius:14px; border:1px solid rgba(255,45,0,0.35); display:flex; align-items:center; justify-content:center; overflow:hidden; background:#0c0c0c; color:#aaa; text-align:center; padding:10px; }
+            .recarga-floating-qr img { width:100%; height:100%; object-fit:cover; }
+            @media (max-width: 720px) { .recarga-floating-grid { grid-template-columns:1fr; } .recarga-floating-qr { width:100%; height:220px; } }
+            .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; z-index:1000; padding:20px; }
+            .modal-overlay.active { display:flex; }
+            .modal-card { background:#111; width:100%; max-width:460px; border-radius:18px; border:1px solid rgba(255,45,0,0.45); box-shadow:0 0 40px rgba(255,45,0,0.22); padding:22px; }
+            .modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+            .modal-title { font-size:20px; color:#fff; margin:0; }
+            .modal-close { background:transparent; color:#BDBDBD; border:1px solid rgba(189,189,189,0.25); border-radius:10px; width:34px; height:34px; cursor:pointer; font-size:20px; }
+            .modal-field { display:flex; flex-direction:column; gap:7px; margin-bottom:13px; }
+            .modal-field label { color:#aaa; font-size:13px; font-weight:700; }
+            .modal-field input, .modal-field select, .modal-field textarea { width:100%; background:#0c0c0c; color:#fff; border:1px solid rgba(255,45,0,0.35); border-radius:10px; padding:11px 12px; outline:none; }
+            .modal-field textarea { resize:vertical; min-height:74px; }
+            .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+            .modal-hint { color:#aaa; font-size:13px; margin:0 0 14px; }
             .room-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
             .room-card { background:#1A1A1A; border:1px solid #B30000; padding:18px; border-radius:12px; box-shadow: 0 0 14px rgba(255,45,0,0.12); }
+            .home-chat-card { position:relative; grid-column:2; grid-row:1; margin-top:0; width:100%; background:rgba(0,0,0,0.35); border:none; border-radius:14px; box-shadow:none; overflow:visible; display:flex; flex-direction:column; height:320px; align-self: end; }
+            .counter-stack { position:absolute; top:24px; right:24px; z-index:5; display:flex; flex-direction:column; gap:8px; }
+            .donation-counter, .sorteos-counter { position:static; min-width:145px; padding:8px 10px; border-radius:12px; text-align:right; }
+            .donation-counter { background:linear-gradient(180deg,rgba(255,45,0,0.22),rgba(0,0,0,0.45)); border:1px solid rgba(255,45,0,0.35); box-shadow:0 0 18px rgba(255,45,0,0.18); }
+.sorteos-counter { background:linear-gradient(180deg,rgba(6,188,220,0.18),rgba(0,0,0,0.45)); border:1px solid rgba(6,188,220,0.35); box-shadow:0 0 18px rgba(6,188,220,0.18); }
+             .donation-counter-label { color:#BDBDBD; font-size:10px; letter-spacing:.6px; text-transform:uppercase; }
+            .donation-counter-value { color:#fff; font-size:17px; font-weight:900; text-shadow:0 0 10px rgba(255,45,0,0.45); }
+            .dnmc-question { background:rgba(0,0,0,0.9); border:1px solid rgba(255,45,0,0.8); border-radius:12px; padding:10px 12px; box-shadow:0 0 18px rgba(255,45,0,0.35); }
+            .dnmc-question-title { color:#fff; font-weight:900; margin-bottom:4px; }
+            .dnmc-question-meta { color:#FFB199; font-size:12px; margin-top:6px; }
+            .dnmc-winners { margin-top:8px; color:#d0d0d0; font-size:12px; line-height:1.45; }
+            .dnmc-winners b { color:#fff; }
+            .dnmc-dynamics-total { display:inline-flex; align-items:center; gap:6px; margin-top:8px; color:#fff; background:rgba(255,45,0,0.18); border:1px solid rgba(255,45,0,0.45); border-radius:999px; padding:5px 10px; font-size:12px; font-weight:800; }
+            .dnmc-chat-fixed { display:none; position:absolute; top:12px; left:12px; right:12px; margin:0; pointer-events:none; }
+            .dnmc-chat-fixed.active { display:block; animation:dnmc-pulse 1.8s ease-in-out infinite; }
+            @keyframes dnmc-pulse {
+              0%, 100% { filter:brightness(1); }
+              50% { filter:brightness(1.25); }
+            }
+            .dnmc-win-message { background:rgba(74,222,128,0.12); border:1px solid rgba(74,222,128,0.45); color:#a7f3d0; border-radius:10px; padding:8px 10px; font-size:13px; }
+            .chat-header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 0 12px; border-bottom:none; }
+            .chat-messages { height:260px; max-height:260px; overflow-y:auto; flex:none; padding:0 4px 12px; margin-top:30px; display:flex; flex-direction:column; gap:14px; background:rgba(0,0,0,0.25); border-radius:12px; scrollbar-width:thin; scrollbar-color:#FF2D00 #050505; }
+            .chat-messages::-webkit-scrollbar { width:10px; }
+            .chat-messages::-webkit-scrollbar-track { background:rgba(0,0,0,0.55); border-radius:999px; }
+            .chat-messages::-webkit-scrollbar-thumb { background:linear-gradient(180deg,#FF2D00,#7A0000); border-radius:999px; border:2px solid rgba(0,0,0,0.85); }
+            .chat-messages::-webkit-scrollbar-thumb:hover { background:linear-gradient(180deg,#FF4500,#B30000); }
+            .chat-message { background:transparent; border:none; border-radius:0; padding:0; display:grid; grid-template-columns:42px 1fr; gap:10px; align-items:start; }
+            .chat-avatar { width:42px; height:42px; border-radius:50%; object-fit:cover; background:#111; }
+            .chat-message-body { min-width:0; }
+            .chat-message-name { color:#fff; font-size:13px; font-weight:800; margin-bottom:4px; }
+            .chat-message-text { color:#d0d0d0; line-height:1.4; font-size:13px; white-space:pre-wrap; word-break:break-word; }
+            .chat-message-time { color:var(--muted); display:inline-block; margin-top:4px; font-size:11px; }
+            .chat-message small { color:var(--muted); display:block; margin-top:4px; font-size:11px; }
+            .chat-input-row { display:flex; gap:8px; padding:12px 0 0; border-top:none; align-items:center; }
+            .chat-input { flex:1; background:#111; color:#fff; border:none; border-radius:999px; padding:11px 14px; outline:none; }
+            
+            /* Donación spinner */
+            .donar-spinner {
+              width: 64px;
+              height: 64px;
+              border-radius: 50%;
+              border: 6px solid rgba(255,45,0,0.25);
+              border-top-color: #FF2D00;
+              animation: donar-spin 0.9s linear infinite;
+              margin: 0 auto 14px;
+              box-shadow: 0 0 18px rgba(255,45,0,0.35);
+            }
+            @keyframes donar-spin {
+              to { transform: rotate(360deg); }
+            }
             
             /* Perfil mejorado */
             .perfil-header {
@@ -404,18 +484,17 @@
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
                 <img src="assets/logo.png" alt="Dota 2" style="height:44px;width:auto;border-radius:8px;border:1px solid rgba(255,45,0,0.35);box-shadow:0 0 14px rgba(255,45,0,0.25);" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="display:none;width:44px;height:44px;border-radius:8px;background:#111;border:1px solid #B30000;align-items:center;justify-content:center;color:#FF2D00;font-weight:900;font-size:18px;">D2</div>
-                <h1 style="font-size:22px;line-height:1.1;color:#fff;margin:0;letter-spacing:1px;">FEKA<br /><span style="font-size:14px;color:#BDBDBD;letter-spacing:2px;">SALAS</span></h1>
+                <h1 style="font-size:22px;line-height:1.1;color:#fff;margin:0;letter-spacing:1px;">MATCH<br /><span style="font-size:14px;color:#BDBDBD;letter-spacing:2px;">SALAS</span></h1>
             </div>
             <nav>
                 <a class="nav-link" data-target="home">Inicio</a>
                 <a class="nav-link" data-target="salas">Salas</a>
-                <a class="nav-link" data-target="recargas">Recargas</a>
                 <a class="nav-link" data-target="perfil">Perfil</a>
-                <a class="nav-link" data-target="settings">Vincular Steam</a>
                 <a class="nav-link" data-target="ranking">Ranking</a>
                 <a id="nav-admin" class="nav-link" data-target="admin" style="display:none">Admin</a>
+                <a id="nav-dnmc" class="nav-link" data-target="dnmc" style="display:none">dnmc</a>
             </nav>
-            <div class="support">Soporte: +51 987 654 321</div>
+            <div class="support">Soporte</div>
         </aside>
 
         <main class="main">
@@ -427,6 +506,8 @@
                     </div>
                     <div style="width:12px"></div>
                     <div class="small-badge" id="user-mmr">MMR ”</div>
+                    <button id="btn-buzon" class="small-badge btn-buzon" type="button">Buzón <span id="buzon-count" class="buzon-badge" style="display:none">0</span></button>
+                    <button id="btn-retiro" class="small-badge btn-retiro" type="button">Retiro</button>
                     <div class="small-badge" id="user-saldo">Saldo S/ 0.00</div>
                     <select id="moneda-display" onchange="cambiarMonedaDisplay()" style="background:#111;color:#fff;border:1px solid #B30000;border-radius:4px;padding:2px 6px;margin-left:8px;cursor:pointer;">
                         <option value="PEN">PEN (S/)</option>
@@ -443,64 +524,96 @@
             <!-- HOME -->
             <section id="home" class="section active">
                 <div class="hero-panel">
-                    <div class="hero-copy">
-                        <span class="eyebrow">FEKA SALAS</span>
-                        <h2 id="home-heading">Bienvenido a la plataforma de FEKAS SALAS </h2>
-                        <p>una pagina donde podras apostar en partidas de dota 2 con otros jugadores</p>
+                    <div class="hero-main">
+                        <div class="hero-copy">
+                            <span class="eyebrow">MATCH SALAS</span>
+                            <h2 id="home-heading">MatchDota</h2>
+                            <p>una pagina donde podras apostar en partidas de dota 2 con otros jugadores</p>
+                        </div>
+                        <div class="hero-slider" id="hero-slider">
+                            <div class="hero-slide active" style="background-image:url('https://via.placeholder.com/900x400/000000/ffffff?text=Match+Salas+1');">
+                                <div class="slide-caption">Salas activas con apuesta mínima y estilo profesional.<small>Encuentra partidas, crea equipos y gana.</small></div>
+                            </div>
+                            <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/111111/ffffff?text=Match+Salas+2');">
+                                <div class="slide-caption">Recargas fáciles, QR y WhatsApp integrados.<small>Recarga desde S/ 5 y carga tu comprobante.</small></div>
+                            </div>
+                            <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/222222/ffffff?text=Match+Salas+3');">
+                                <div class="slide-caption">Ranking MMR y estadísticas en tiempo real.<small>Sigue tu progreso y sube de liga.</small></div>
+                            </div>
+                            <div class="slide-indicators">
+                                <span class="slide-indicator active" data-index="0"></span>
+                                <span class="slide-indicator" data-index="1"></span>
+                                <span class="slide-indicator" data-index="2"></span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="hero-slider" id="hero-slider">
-                        <div class="hero-slide active" style="background-image:url('https://via.placeholder.com/900x400/000000/ffffff?text=FEKA+Salas+1');">
-                            <div class="slide-caption">Salas activas con apuesta mínima y estilo profesional.<small>Encuentra partidas, crea equipos y gana.</small></div>
+
+<div class="counter-stack">
+                         <div class="donation-counter">
+                             <div class="donation-counter-label">Donado total</div>
+                             <div class="donation-counter-value" id="donation-total">S/ 0.00</div>
+                         </div>
+                         <div class="sorteos-counter">
+                             <div class="donation-counter-label">Sorteos total</div>
+                             <div class="donation-counter-value" id="dnmc-dynamics-total-home">S/ 0.00</div>
+                         </div>
+                     </div>
+
+                    <div class="home-chat-card">
+                        <div id="dnmc-chat-fixed" class="dnmc-chat-fixed"></div>
+                        <div id="chat-messages" class="chat-messages">
+                            <div style="color:var(--muted);text-align:center;padding:20px">Cargando mensajes...</div>
                         </div>
-                        <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/111111/ffffff?text=FEKA+Salas+2');">
-                            <div class="slide-caption">Recargas fáciles, QR y WhatsApp integrados.<small>Recarga desde S/ 5 y carga tu comprobante.</small></div>
-                        </div>
-                        <div class="hero-slide" style="background-image:url('https://via.placeholder.com/900x400/222222/ffffff?text=FEKA+Salas+3');">
-                            <div class="slide-caption">Ranking MMR y estadísticas en tiempo real.<small>Sigue tu progreso y sube de liga.</small></div>
-                        </div>
-                        <div class="slide-indicators">
-                            <span class="slide-indicator active" data-index="0"></span>
-                            <span class="slide-indicator" data-index="1"></span>
-                            <span class="slide-indicator" data-index="2"></span>
+                        <div class="chat-input-row">
+                            <input id="chat-input" class="chat-input" maxlength="280" placeholder="Escribe un mensaje..." />
+                            <button id="btn-chat-enviar" class="btn btn-primary" style="padding:9px 14px;border:0;box-shadow:none">Enviar</button>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- SALAS (COLA GLOBAL 5v5) -->
+            <!-- SALAS / COLA GRATIS -->
             <section id="salas" class="section">
-                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px">
                     <div>
-                        <h2 style="margin-bottom:6px">Cola Global 5v5</h2>
-                        <div style="color:var(--muted);font-size:13px">Matchmaking automático competitivo por MMR</div>
+                        <h2 style="margin-bottom:6px">Cola Gratis 5v5</h2>
+                        <div style="color:var(--muted);font-size:13px">Entra gratis, el admin arma las salas y crea el VS.</div>
                     </div>
                     <div>
-                        <button id="btn-entrar-cola" class="btn btn-primary" style="padding:10px 16px">Entrar en cola (S/ 3)</button>
-                        <button id="btn-salir-cola" class="btn ghost" style="padding:10px 16px;margin-left:10px;display:none">Salir</button>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                          <button id="btn-entrar-cola" class="btn btn-primary" style="padding:10px 16px">Entrar gratis</button>
+                          <button id="btn-salir-cola" class="btn ghost" style="padding:10px 16px;margin-left:10px;display:none">Salir de la cola</button>
+                          <button id="btn-crear-sala-vs" class="btn btn-primary" style="padding:10px 16px;margin-left:10px;display:none">Crear Sala VS</button>
+                        </div>
                     </div>
                 </div>
 
-                <div id="cola-layout" style="display:grid;grid-template-columns: 1fr 1fr;gap:18px;align-items:start">
-                    <!-- Panel izquierdo -->
-                    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:16px">
-<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
-                            <div class="small-badge">Jugadores en cola: <b id="q-cola-count">0</b></div>
-                            <div class="small-badge">Tiempo estimado: <b id="q-eta">”</b></div>
-                            <div class="small-badge">Estado: <b id="q-state">Esperando</b></div>
-                            <div class="small-badge">Juegos activos: <b id="q-active-matches">0</b></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+                    <div class="room-card">
+                        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px">
+                            <div>
+                                <div style="font-weight:900;color:#fff">Jugadores en cola</div>
+                                <div style="color:var(--muted);font-size:12px">Nombre, ID y MMR</div>
+                            </div>
+                            <div class="small-badge"><b id="q-cola-count">0</b> en cola</div>
                         </div>
-
-                        <div style="color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5">
-                            Buscaremos 10 jugadores con MMR similar y armaremos 2 equipos de 5 equilibrando el MMR total.
+                        <div style="color:var(--muted);font-size:12px;margin-bottom:8px;">
+                          Estado: <b id="q-state" style="color:#fff;">Esperando</b>
+                          &nbsp;|&nbsp;
+                          <span id="q-eta"></span>
                         </div>
+                        <div id="q-players" style="display:flex;flex-direction:column;gap:10px"></div>
                     </div>
 
-                    <!-- Panel derecho -->
-                    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.18);border-radius:18px;padding:16px">
-                        <div style="font-weight:800;color:#fff;margin-bottom:10px">Jugadores en cola</div>
-                        <div id="q-players" style="display:flex;flex-direction:column;gap:10px">
-                            <!-- rows -->
+                    <div class="room-card">
+                        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px">
+                            <div>
+                                <div style="font-weight:900;color:#fff">Salas creadas</div>
+                                <div style="color:var(--muted);font-size:12px">Equipos armados por admin</div>
+                            </div>
+                            <div class="small-badge"><b id="q-salas-count">0</b> salas</div>
                         </div>
+                        <div id="q-salas" style="display:flex;flex-direction:column;gap:14px"></div>
                     </div>
                 </div>
             </section>
@@ -636,9 +749,9 @@
                 <div id="admin-area">
                     <div class="admin-form">
                         <label>Nombre del administrador</label>
-                        <input id="admin-name" class="input" placeholder="Yhovanny Paredes" />
+                        <input id="admin-name" class="input" placeholder="Nombre del administrador" />
                         <label>Número WhatsApp (+51)</label>
-                        <input id="admin-wsp" class="input" placeholder="998765432" />
+                        <input id="admin-wsp" class="input" placeholder="9XXXXXXXX" />
                         <label>Subir QR (Banca móvil)</label>
                         <input id="admin-qr" type="file" accept="image/*" />
                         <div style="display:flex;gap:8px;margin-top:8px">
@@ -651,6 +764,50 @@
                         <h3>Reportes Pendientes</h3>
                         <div id="admin-reportes-list" style="margin-top:12px"></div>
                     </div>
+                </div>
+            </section>
+
+            <!-- DNMC -->
+            <section id="dnmc" class="section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+                    <div>
+                        <h2>DNMC</h2>
+                        <p class="muted">Pregunta destacada en el chat. Los primeros en responder correctamente ganan saldo.</p>
+                    </div>
+                </div>
+
+                <div class="room-card" style="margin-bottom:18px">
+                    <h3>Crear pregunta DNMC</h3>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+                        <div class="modal-field" style="margin:0">
+                            <label>Pregunta</label>
+                            <textarea id="dnmc-pregunta" class="input" placeholder="Ej: ¿Cuál es el héroe...?"></textarea>
+                        </div>
+                        <div class="modal-field" style="margin:0">
+                            <label>Respuesta correcta</label>
+                            <input id="dnmc-respuesta" class="input" placeholder="Respuesta exacta o aproximada" />
+                        </div>
+                        <div class="modal-field" style="margin:0">
+                            <label>Ganadores</label>
+                            <input id="dnmc-ganadores" class="input" type="number" min="1" max="10" value="1" />
+                        </div>
+                        <div class="modal-field" style="margin:0">
+                            <label>Saldo por ganador (S/)</label>
+                            <input id="dnmc-premio" class="input" type="number" min="1" step="0.50" value="5" />
+                        </div>
+                    </div>
+                    <button id="btn-crear-dnmc" class="btn primary" style="margin-top:14px">Publicar pregunta en chat</button>
+                    <div id="dnmc-admin-msg" style="margin-top:10px;color:#a0f0b0"></div>
+                </div>
+
+                <div class="room-card">
+                    <h3>Pregunta activa</h3>
+                    <div id="dnmc-active-panel" style="margin-top:12px;color:var(--muted)">No hay pregunta activa.</div>
+                </div>
+
+                <div class="room-card" style="margin-top:18px">
+                    <h3>Historial reciente</h3>
+                    <div id="dnmc-history-list" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
                 </div>
             </section>
         </main>
@@ -698,15 +855,51 @@
                 <div class="report-actions">
                     <button class="btn-report-cancel" onclick="cerrarReporte()">Cancelar</button>
                     <button class="btn-report-submit" onclick="enviarReporte()">Enviar Reporte</button>
+                    </div>
+
                 </div>
-            </div>
+                </div>
         </div>
 
+        <script src="/socket.io/socket.io.js"></script>
         <script>
             // Variables globales para reportes
             let reporteSeleccionado = null;
             let usuarioAReportar = null;
             let usuarioActual = null;
+            let dnmcLastActiveQuestionId = null;
+            let dnmcAudioContext = null;
+            let dnmcDynamicsTotal = 0;
+
+            document.addEventListener('click', () => {
+              const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+              if (!AudioContextClass) return;
+              if (!dnmcAudioContext) dnmcAudioContext = new AudioContextClass();
+              if (dnmcAudioContext.state === 'suspended') dnmcAudioContext.resume();
+            }, { once: true });
+
+            // Inicializar Socket.io para cola global 5v5
+            const socket = io();
+            socket.on('connect', () => {
+              console.log('Socket.io conectado:', socket.id);
+            });
+            socket.on('disconnect', () => {
+              console.log('Socket.io desconectado');
+            });
+            socket.on('cola-gratis:update', (data) => {
+              console.log('Cola actualizada:', data);
+              actualizarUICola(data.cola, data.salas);
+            });
+            socket.on('cola-gratis:sala-creada', (data) => {
+              console.log('Sala creada:', data.sala);
+              mostrarNotificacion('Sala creada: Equipos armados');
+            });
+
+            const steamError = new URLSearchParams(window.location.search).get('error');
+            if (steamError === 'steam') {
+                alert('No se pudo iniciar sesión con Steam. Revisa que la URL de retorno y la API Key estén configuradas.');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
 
             // Navegación SPA
             document.querySelectorAll('.nav-link').forEach(a => {
@@ -751,10 +944,26 @@
 
             function aplicarAdmin(obj){
                 document.getElementById('rec-admin-name').textContent = obj.name || 'Administrador';
-                document.getElementById('rec-wsp-display').textContent = obj.wsp ? ('+51 ' + obj.wsp.replace(/^\+?51/, '')) : '+51 9XXXXXXXX';
+                const wspDisplay = obj.wsp ? ('+51 ' + obj.wsp.replace(/^\+?51/, '')) : '+51 9XXXXXXXX';
+                document.getElementById('rec-wsp-display').textContent = wspDisplay;
                 const qrEl = document.getElementById('rec-qr-preview');
                 if (obj.qr) qrEl.innerHTML = `<img src="${obj.qr}" style="max-width:100%; max-height:100%; border-radius:6px"/>`;
                 else qrEl.textContent = 'QR no cargado';
+
+                const floatingName = document.getElementById('recarga-floating-name');
+                const floatingWsp = document.getElementById('recarga-floating-wsp');
+                const floatingQr = document.getElementById('recarga-floating-qr');
+                if (floatingName) floatingName.textContent = obj.name || 'Administrador';
+                if (floatingWsp) floatingWsp.textContent = wspDisplay;
+                if (floatingQr) floatingQr.innerHTML = obj.qr ? `<img src="${obj.qr}" style="width:100%;height:100%;object-fit:cover"/>` : 'QR no cargado';
+            }
+
+            function abrirRecargaFlotante() {
+                document.getElementById('recarga-floating-modal').classList.add('active');
+            }
+
+            function cerrarRecargaFlotante() {
+                document.getElementById('recarga-floating-modal').classList.remove('active');
             }
 
             function abrirWhatsApp(){
@@ -776,7 +985,16 @@
                 ARS: 0.00237,
                 USD: 3.40
             };
+            const DONATION_TOTAL_KEY = 'matchdota_donado_total';
             
+            function obtenerTotalDonadoLocal() {
+                return Number(localStorage.getItem(DONATION_TOTAL_KEY) || 0);
+            }
+
+            function guardarTotalDonadoLocal(total) {
+                localStorage.setItem(DONATION_TOTAL_KEY, Number(total || 0).toFixed(2));
+            }
+
             const usuariosaldoOriginal = { saldo: 0 };
             
             function cambiarMonedaDisplay() {
@@ -785,6 +1003,258 @@
                 const tasa = TASAS_CAMBIO_DISPLAY[moneda] || 1;
                 const saldoConvertido = usuariosaldoOriginal.saldo / tasa;
                 document.getElementById('user-saldo').textContent = 'Saldo ' + symbols[moneda] + ' ' + saldoConvertido.toFixed(2);
+                actualizarSaldoRetiro();
+            }
+
+            async function cargarTotalDonado() {
+                try {
+                    const res = await fetch('/api/donaciones/total');
+                    if (!res.ok) throw new Error('No se pudo cargar');
+                    const data = await res.json();
+                    const totalServidor = Number(data.total || 0);
+                    const totalLocal = obtenerTotalDonadoLocal();
+                    const totalFinal = Math.max(totalServidor, totalLocal);
+                    const el = document.getElementById('donation-total');
+                    if (el) el.textContent = 'S/ ' + totalFinal.toFixed(2);
+                } catch (err) {
+                    const totalLocal = obtenerTotalDonadoLocal();
+                    const el = document.getElementById('donation-total');
+                    if (el) el.textContent = 'S/ ' + totalLocal.toFixed(2);
+                    console.error('Error cargando total donado:', err);
+                }
+            }
+
+            function actualizarSaldoRetiro() {
+                const el = document.getElementById('retiro-saldo-disponible');
+                if (el) el.textContent = 'S/ ' + (usuariosaldoOriginal.saldo || 0).toFixed(2);
+            }
+
+            function abrirRetiro() {
+                document.getElementById('retiro-saldo-disponible').textContent = 'S/ ' + (usuariosaldoOriginal.saldo || 0).toFixed(2);
+                document.getElementById('retiro-msg').textContent = '';
+                document.getElementById('retiro-modal').classList.add('active');
+                setTimeout(() => document.getElementById('retiro-monto').focus(), 50);
+            }
+
+            function cerrarRetiro() {
+                document.getElementById('retiro-modal').classList.remove('active');
+                document.getElementById('retiro-msg').textContent = '';
+            }
+
+            async function cargarBuzonCount() {
+                const countEl = document.getElementById('buzon-count');
+                if (!countEl) return;
+
+                try {
+                    const res = await fetch('/api/buzon/no-leido');
+                    if (!res.ok) {
+                        countEl.style.display = 'none';
+                        return;
+                    }
+                    const data = await res.json();
+                    const count = Number(data.count || 0);
+                    countEl.textContent = count;
+                    countEl.style.display = count > 0 ? 'inline-flex' : 'none';
+                } catch (err) {
+                    countEl.style.display = 'none';
+                }
+            }
+
+            async function abrirBuzon() {
+                try {
+                    const res = await fetch('/api/buzon');
+                    if (!res.ok) return alert('No se pudo cargar el buzón.');
+                    const mensajes = await res.json();
+                    renderBuzon(mensajes);
+                    document.getElementById('buzon-modal').classList.add('active');
+                    await fetch('/api/buzon/leer', { method: 'POST' }).catch(() => {});
+                    cargarBuzonCount();
+                } catch (err) {
+                    console.error(err);
+                    alert('Error cargando el buzón.');
+                }
+            }
+
+            function cerrarBuzon() {
+                document.getElementById('buzon-modal').classList.remove('active');
+            }
+
+            function abrirDonar() {
+                const input = document.getElementById('donar-monto');
+                if (input) input.value = '';
+                const msg = document.getElementById('donar-msg');
+                if (msg) msg.textContent = '';
+                const btn = document.getElementById('btn-do-donar');
+                if (btn) btn.style.display = '';
+                document.getElementById('donar-content').innerHTML = `
+                  <div class="modal-hint" style="text-align:center;">Apoya el servidor / VPS / mejoras.</div>
+                  <div class="modal-field">
+                    <label for="donar-monto">Monto a donar (S/)</label>
+                    <input id="donar-monto" type="number" min="1" step="0.50" placeholder="Ej: 10" style="text-align:center;font-weight:800;font-size:16px;" />
+                  </div>
+                  <div class="modal-actions" style="justify-content:center;">
+                    <button id="btn-do-donar" class="btn primary" type="button" onclick="doDonar()">Donar</button>
+                  </div>
+                  <div id="donar-msg" style="margin-top:10px;color:#a0f0b0;font-size:14px;"></div>
+                `;
+                document.getElementById('donar-modal').classList.add('active');
+                setTimeout(() => {
+                    const el = document.getElementById('donar-monto');
+                    if (el) el.focus();
+                }, 50);
+            }
+
+            function cerrarDonar() {
+                document.getElementById('donar-modal').classList.remove('active');
+            }
+
+            async function doDonar() {
+                const input = document.getElementById('donar-monto');
+                const msgEl = document.getElementById('donar-msg');
+                const btn = document.getElementById('btn-do-donar');
+                const monto = Number(input?.value);
+                if (!monto || monto <= 0) {
+                    alert('Ingresa un monto válido');
+                    return;
+                }
+                if (monto > (usuariosaldoOriginal.saldo || 0)) {
+                    alert('Saldo insuficiente');
+                    return;
+                }
+                if (!btn || !msgEl) return;
+
+                btn.disabled = true;
+                btn.textContent = 'Procesando...';
+                msgEl.textContent = '';
+
+                document.getElementById('donar-content').innerHTML = `
+                  <div class="donar-spinner"></div>
+                  <div style="color:#BDBDBD;font-size:13px;">Procesando donación...</div>
+                `;
+
+                try {
+                    const res = await fetch('/api/donar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ monto })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        document.getElementById('donar-content').innerHTML = `
+                          <div style="font-size:28px;margin-bottom:8px;">🎉</div>
+                          <div style="color:#fff;font-weight:800;font-size:16px;">¡Donación exitosa!</div>
+                          <div style="color:#BDBDBD;font-size:13px;margin-top:4px;">${escapeHtml(data.message)}</div>
+                        `;
+                        usuariosaldoOriginal.saldo = Number(data.nuevoSaldo || usuariosaldoOriginal.saldo);
+                        const totalEl = document.getElementById('donation-total');
+                        const totalLocal = obtenerTotalDonadoLocal();
+                        const totalActual = Number((totalEl?.textContent || '0').replace(/[^\d.]/g, '')) || 0;
+                        const nuevoTotal = Math.max(totalLocal, totalActual) + monto;
+                        guardarTotalDonadoLocal(nuevoTotal);
+                        if (totalEl) totalEl.textContent = 'S/ ' + nuevoTotal.toFixed(2);
+                        cambiarMonedaDisplay();
+                        cargarTotalDonado();
+                    } else {
+                        document.getElementById('donar-content').innerHTML = `
+                          <div style="color:var(--danger);font-weight:800;margin-bottom:8px;">Error</div>
+                          <div style="color:#BDBDBD;font-size:13px;">${escapeHtml(data.error || 'No se pudo donar')}</div>
+                          <div id="donar-content-restore" style="margin-top:12px;"></div>
+                        `;
+                        const restore = document.getElementById('donar-content-restore');
+                        if (restore) restore.innerHTML = `
+                          <div class="modal-hint" style="text-align:center;">Apoya el servidor / VPS / mejoras.</div>
+                          <div class="modal-field">
+                            <label for="donar-monto">Monto a donar (S/)</label>
+                            <input id="donar-monto" type="number" min="1" step="0.50" value="${escapeHtml(String(monto))}" style="text-align:center;font-weight:800;font-size:16px;" />
+                          </div>
+                          <div class="modal-actions" style="justify-content:center;">
+                            <button id="btn-do-donar" class="btn primary" type="button" onclick="doDonar()">Donar</button>
+                          </div>
+                          <div id="donar-msg" style="margin-top:10px;color:#a0f0b0;font-size:14px;"></div>
+                        `;
+                    }
+                } catch (e) {
+                    document.getElementById('donar-content').innerHTML = `
+                      <div style="color:var(--danger);font-weight:800;margin-bottom:8px;">Error de conexión</div>
+                      <div id="donar-content-restore" style="margin-top:12px;"></div>
+                    `;
+                    const restore = document.getElementById('donar-content-restore');
+                    if (restore) restore.innerHTML = `
+                      <div class="modal-hint" style="text-align:center;">Apoya el servidor / VPS / mejoras.</div>
+                      <div class="modal-field">
+                        <label for="donar-monto">Monto a donar (S/)</label>
+                        <input id="donar-monto" type="number" min="1" step="0.50" value="${escapeHtml(String(monto))}" style="text-align:center;font-weight:800;font-size:16px;" />
+                      </div>
+                      <div class="modal-actions" style="justify-content:center;">
+                        <button id="btn-do-donar" class="btn primary" type="button" onclick="doDonar()">Donar</button>
+                      </div>
+                      <div id="donar-msg" style="margin-top:10px;color:#a0f0b0;font-size:14px;"></div>
+                    `;
+                }
+            }
+
+            function renderBuzon(mensajes) {
+                const list = document.getElementById('buzon-list');
+                if (!Array.isArray(mensajes) || !mensajes.length) {
+                    list.innerHTML = '<div class="buzon-item"><div class="buzon-item-title">Buzón vacío</div><div class="buzon-item-message">Aún no tienes recibos o avisos.</div></div>';
+                    return;
+                }
+
+                list.innerHTML = mensajes.map(m => {
+                    const fecha = m.created_at ? new Date(m.created_at).toLocaleString() : '';
+                    return `
+                      <div class="buzon-item ${Number(m.leido) === 0 ? 'unread' : ''}">
+                        <div class="buzon-item-title">${escapeHtml(m.titulo || 'Aviso')}</div>
+                        <div class="buzon-item-meta">${escapeHtml(fecha)}</div>
+                        <div class="buzon-item-message">${escapeHtml(m.mensaje || '')}</div>
+                      </div>
+                    `;
+                }).join('');
+            }
+
+            async function solicitarRetiro() {
+                const user = typeof usuarioActual !== 'undefined' ? usuarioActual : null;
+                if (!user) return alert('Inicia sesión para solicitar un retiro.');
+
+                const monto = Number(document.getElementById('retiro-monto').value);
+                const moneda = document.getElementById('retiro-moneda').value;
+                const metodo = document.getElementById('retiro-metodo').value;
+                const cuenta = document.getElementById('retiro-cuenta').value.trim();
+                const observacion = document.getElementById('retiro-observacion').value.trim();
+                const tasas = { PEN: 1, ARS: 0.00237, USD: 3.40 };
+                const montoSoles = monto / (tasas[moneda] || 1);
+
+                if (!monto || monto <= 0) return alert('Ingresa un monto válido.');
+                if (!cuenta) return alert('Ingresa el número o cuenta para recibir el retiro.');
+                if (montoSoles > usuariosaldoOriginal.saldo + 0.01) return alert('Saldo insuficiente para este retiro.');
+
+                const btn = document.getElementById('btn-enviar-retiro');
+                btn.disabled = true;
+                document.getElementById('retiro-msg').textContent = 'Enviando solicitud...';
+
+                try {
+                    const res = await fetch('/api/retiros', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ monto, moneda, metodo, cuenta, observacion })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) return alert(data.error || 'No se pudo solicitar el retiro.');
+
+                    usuariosaldoOriginal.saldo = Math.max(0, usuariosaldoOriginal.saldo - montoSoles);
+                    cambiarMonedaDisplay();
+                    document.getElementById('retiro-monto').value = '';
+                    document.getElementById('retiro-cuenta').value = '';
+                    document.getElementById('retiro-observacion').value = '';
+                    document.getElementById('retiro-msg').textContent = 'Solicitud enviada. El administrador la revisará.';
+                    setTimeout(cerrarRetiro, 1200);
+                } catch (err) {
+                    console.error(err);
+                    alert('Error enviando la solicitud de retiro.');
+                } finally {
+                    btn.disabled = false;
+                }
             }
 
             async function cargarUsuario() {
@@ -801,14 +1271,22 @@
                         document.getElementById('user-mmr').textContent = 'MMR ' + (user.mmr || '”');
                         usuariosaldoOriginal.saldo = user.saldo || 0;
                         cambiarMonedaDisplay();
+                        cargarBuzonCount();
                         document.getElementById('btn-steam').style.display = 'none';
                         document.getElementById('btn-logout').style.display = 'inline-block';
                         const adminLink = document.getElementById('nav-admin');
+                        const dnmcLink = document.getElementById('nav-dnmc');
                         if (info.dbUser && info.dbUser.es_admin) {
                             adminLink.style.display = 'inline-block';
+                            dnmcLink.style.display = 'inline-block';
                             cargarReportesAdmin();
+                            cargarDnmcHistorial();
+                            cargarPreguntaDnmcActiva();
+                            cargarTotalDinamicasDnmc();
                         } else {
                             adminLink.style.display = 'none';
+                            dnmcLink.style.display = 'none';
+                            cargarDnmcAccess();
                         }
                     } else {
                         document.getElementById('user-name').textContent = '”';
@@ -816,9 +1294,11 @@
                         document.getElementById('user-mmr').textContent = 'MMR ”';
                         usuariosaldoOriginal.saldo = 0;
                         cambiarMonedaDisplay();
+                        cargarBuzonCount();
                         document.getElementById('btn-steam').style.display = 'inline-block';
                         document.getElementById('btn-logout').style.display = 'none';
                         document.getElementById('nav-admin').style.display = 'none';
+                        document.getElementById('nav-dnmc').style.display = 'none';
                     }
                     // Update settings panel
                     updateSettingsPanel(info);
@@ -865,7 +1345,7 @@
                         return el;
                     })();
                     placeholder.style.display = 'flex';
-                    placeholder.innerHTML = '<div style="font-size:38px;opacity:0.95;line-height:1">' + (initials || 'US') + '</div><div style="margin-top:6px;font-size:13px;color:#FF2D00;font-weight:700">FEKA</div>';
+                    placeholder.innerHTML = '<div style="font-size:38px;opacity:0.95;line-height:1">' + (initials || 'US') + '</div><div style="margin-top:6px;font-size:13px;color:#FF2D00;font-weight:700">MATCH</div>';
                 }
                 
                 document.getElementById('perfil-mmr').textContent = dbUser?.mmr || '1000';
@@ -1091,20 +1571,298 @@
               return div.innerHTML;
             }
 
-            setInterval(() => {
-              if (document.getElementById('home') && document.getElementById('home').classList.contains('active')) {
-                cargarHomeRanking();
-              }
-            }, 10000);
+            function renderDnmcQuestionCard(q, compact = false) {
+              const totalGanadores = Number(q.ganadores || 1);
+              const premioIndividual = Number(q.premio || 0);
+              const respondedidos = Number(q.ganadoresActuales || 0);
+              const remaining = Math.max(0, totalGanadores - respondedidos);
+              const dineroDinamica = totalGanadores * premioIndividual;
+              const winners = Array.isArray(q.ganadoresNombres) ? q.ganadoresNombres.filter(Boolean) : [];
+              const winnersHtml = winners.length
+                ? winners.map(w => `<b>${escapeHtml(w)}</b>`).join(' · ')
+                : (remaining > 0 ? 'Pendiente' : 'Sin ganadores');
 
-            function initHome() {
-              cargarHomeRanking();
+              return `
+                <div class="dnmc-question ${compact ? 'dnmc-question-compact' : ''}">
+                  <div class="dnmc-question-title">${escapeHtml(q.pregunta || '')}</div>
+                </div>
+              `;
+            }
+
+            function reproducirSonidoDnmc() {
+              const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+              if (!AudioContextClass) return;
+              try {
+                if (!dnmcAudioContext) dnmcAudioContext = new AudioContextClass();
+                if (dnmcAudioContext.state === 'suspended') dnmcAudioContext.resume();
+
+                const now = dnmcAudioContext.currentTime;
+                const oscillator = dnmcAudioContext.createOscillator();
+                const gain = dnmcAudioContext.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(660, now);
+                oscillator.frequency.exponentialRampToValueAtTime(990, now + 0.12);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                oscillator.connect(gain);
+                gain.connect(dnmcAudioContext.destination);
+                oscillator.start(now);
+                oscillator.stop(now + 0.38);
+              } catch (err) {
+                console.error('Error reproduciendo sonido DNMC:', err);
+              }
+            }
+
+            function actualizarPanelFijoDnmc(q) {
+              const fixed = document.getElementById('dnmc-chat-fixed');
+              if (!fixed) return;
+
+              if (!q) {
+                fixed.classList.remove('active');
+                fixed.innerHTML = '';
+                dnmcLastActiveQuestionId = null;
+                return;
+              }
+
+              const isNew = dnmcLastActiveQuestionId !== q.id;
+              fixed.classList.add('active');
+              fixed.innerHTML = renderDnmcQuestionCard(q, true);
+              dnmcLastActiveQuestionId = q.id;
+
+              if (isNew) {
+                reproducirSonidoDnmc();
+                mostrarNotificacion('Nueva pregunta DNMC disponible en el chat');
+              }
+            }
+
+            function actualizarContadorDinamicasDnmc(total) {
+              dnmcDynamicsTotal = Number(total || 0);
+              const homeCounter = document.getElementById('dnmc-dynamics-total-home');
+              if (homeCounter) homeCounter.textContent = `S/ ${(dnmcDynamicsTotal || 0).toFixed(2)}`;
+            }
+
+            async function cargarTotalDinamicasDnmc() {
+              try {
+                const res = await fetch('/api/dnmc/dynamics-total');
+                if (!res.ok) return;
+                const data = await res.json();
+                actualizarContadorDinamicasDnmc(data.total_premios || data.total || 0);
+              } catch (err) {
+                console.error('Error cargando total DNMC:', err);
+              }
+}
+
+              setInterval(() => {
+                if (document.getElementById('home') && document.getElementById('home').classList.contains('active')) {
+                  cargarHomeRanking();
+                }
+              }, 10000);
+
+              function initHome() {
+               cargarHomeRanking();
+               cargarChatMensajes();
+              }
+
+             async function cargarChatMensajes() {
+              const container = document.getElementById('chat-messages');
+              if (!container) return;
+              try {
+                const [chatRes, activeRes] = await Promise.all([
+                  fetch('/api/chat/mensajes'),
+                  fetch('/api/dnmc/active')
+                ]);
+                if (!chatRes.ok) {
+                  container.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">Inicia sesión para ver y enviar mensajes.</div>';
+                  return;
+                }
+                const contentType = chatRes.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                  container.innerHTML = '<div style="color:#ff8c8c;text-align:center;padding:20px">El servidor no reinició con las rutas del chat.</div>';
+                  return;
+                }
+                const mensajes = (await chatRes.json()).reverse();
+                const activeData = activeRes.ok ? await activeRes.json() : { question: null };
+                const activeQuestion = activeData?.question || null;
+                window.dnmcActiveQuestion = activeQuestion;
+                actualizarPanelFijoDnmc(activeQuestion);
+
+                const items = [];
+                if (!mensajes.length) {
+                  items.push('<div style="color:var(--muted);text-align:center;padding:20px">Sé el primero en escribir.</div>');
+                }
+                items.push(...mensajes.map(m => {
+                  const avatar = m.avatar || 'https://via.placeholder.com/42?text=?';
+                  const name = m.username || 'Usuario Steam';
+                  const hora = m.created_at ? new Date(m.created_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : '';
+                  return `
+                    <div class="chat-message">
+                      <img class="chat-avatar" src="${escapeHtml(avatar)}" alt="avatar" onerror="this.src='https://via.placeholder.com/42?text=?'" />
+                      <div class="chat-message-body">
+                        <div class="chat-message-name">${escapeHtml(name)}:</div>
+                        <div class="chat-message-text">${escapeHtml(m.mensaje || '')}</div>
+                        <div class="chat-message-time">${escapeHtml(hora)}</div>
+                      </div>
+                    </div>
+                  `;
+                }));
+                container.innerHTML = items.join('');
+                container.scrollTop = container.scrollHeight;
+              } catch (err) {
+                console.error(err);
+                container.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">Error cargando chat.</div>';
+              }
+            }
+
+            async function cargarDnmcAccess() {
+              try {
+                const res = await fetch('/api/dnmc/can-use');
+                if (!res.ok) return;
+                const data = await res.json();
+                const dnmcLink = document.getElementById('nav-dnmc');
+                if (data.canUse && dnmcLink) {
+                  dnmcLink.style.display = 'inline-block';
+                  cargarPreguntaDnmcActiva();
+                  cargarDnmcHistorial();
+                  cargarTotalDinamicasDnmc();
+                }
+              } catch (err) {
+                console.error(err);
+              }
+            }
+
+            async function cargarPreguntaDnmcActiva() {
+              try {
+                const res = await fetch('/api/dnmc/active');
+                if (!res.ok) return;
+                const data = await res.json();
+                const q = data.question;
+                const panel = document.getElementById('dnmc-active-panel');
+                window.dnmcActiveQuestion = q;
+                actualizarPanelFijoDnmc(q);
+                if (!panel) return;
+                if (!q) {
+                  panel.textContent = 'No hay pregunta activa.';
+                  return;
+                }
+                panel.innerHTML = renderDnmcQuestionCard(q, true);
+              } catch (err) {
+                console.error(err);
+              }
+            }
+
+            async function crearPreguntaDnmc() {
+              const pregunta = document.getElementById('dnmc-pregunta').value.trim();
+              const respuesta = document.getElementById('dnmc-respuesta').value.trim();
+              const ganadores = Number(document.getElementById('dnmc-ganadores').value || 1);
+              const premio = Number(document.getElementById('dnmc-premio').value || 0);
+              const msg = document.getElementById('dnmc-admin-msg');
+              if (!pregunta || !respuesta) return alert('Completa pregunta y respuesta.');
+              if (!ganadores || ganadores < 1 || ganadores > 10) return alert('Ganadores debe estar entre 1 y 10.');
+              if (!premio || premio <= 0) return alert('Premio inválido.');
+              const btn = document.getElementById('btn-crear-dnmc');
+              btn.disabled = true;
+              try {
+                const res = await fetch('/api/admin/dnmc/create', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ pregunta, respuesta, ganadores, premio })
+                });
+                const data = await res.json();
+                if (!res.ok) return alert(data.error || 'No se pudo crear la pregunta.');
+                if (msg) msg.textContent = 'Pregunta publicada en el chat.';
+                window.dnmcActiveQuestion = { ...(data.question || {}), ganadoresActuales: 0, ganadoresNombres: [] };
+                actualizarPanelFijoDnmc(window.dnmcActiveQuestion);
+                document.getElementById('dnmc-pregunta').value = '';
+                document.getElementById('dnmc-respuesta').value = '';
+                cargarPreguntaDnmcActiva();
+                cargarDnmcHistorial();
+                cargarChatMensajes();
+                cargarTotalDinamicasDnmc();
+              } catch (err) {
+                console.error(err);
+                alert('Error creando pregunta DNMC.');
+              } finally {
+                btn.disabled = false;
+              }
+            }
+
+            async function cargarDnmcHistorial() {
+              try {
+                const res = await fetch('/api/admin/dnmc');
+                if (!res.ok) return;
+                const rows = await res.json();
+                const list = document.getElementById('dnmc-history-list');
+                if (!list) return;
+                if (!rows.length) {
+                  list.innerHTML = '<div style="color:var(--muted);padding:12px">Sin preguntas recientes.</div>';
+                  return;
+                }
+                list.innerHTML = rows.map(q => `
+                  <div class="buzon-item">
+                    <div class="buzon-item-title">${escapeHtml(q.pregunta || '')}</div>
+                    <div class="buzon-item-meta">Estado: ${escapeHtml(q.estado || '')} | Ganadores: ${Number(q.ganadores_actuales || 0)}/${Number(q.ganadores || 1)} | Premio: S/ ${Number(q.premio || 0).toFixed(2)}</div>
+                  </div>
+                `).join('');
+              } catch (err) {
+                console.error(err);
+              }
+            }
+
+            async function enviarMensajeChat() {
+              if (!usuarioActual) return alert('Debes iniciar sesión para usar el chat');
+              const input = document.getElementById('chat-input');
+              const mensaje = input.value.trim();
+              if (!mensaje) return;
+              const activeQuestion = window.dnmcActiveQuestion;
+              if (activeQuestion) {
+                try {
+                  const res = await fetch('/api/dnmc/answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ questionId: activeQuestion.id, mensaje })
+                  });
+                  const data = await res.json();
+                  if (!res.ok) return alert(data.error || 'No se pudo responder');
+                  if (data.ganador) {
+                    mostrarNotificacion(`${usuarioActual.username || 'Usuario'} ganó S/ ${Number(data.premio || 0).toFixed(2)} en DNMC`);
+                    cargarPreguntaDnmcActiva();
+                    cargarDnmcHistorial();
+                    cargarChatMensajes();
+                    cargarTotalDinamicasDnmc();
+                    return;
+                  }
+                } catch (err) {
+                  console.error(err);
+                }
+              }
+              try {
+                const res = await fetch('/api/chat/mensajes', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ mensaje })
+                });
+                const contentType = res.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                  return alert('El servidor no reinició con las rutas del chat.');
+                }
+                const data = await res.json();
+                if (!res.ok) return alert(data.error || 'No se pudo enviar el mensaje');
+                input.value = '';
+                cargarChatMensajes();
+              } catch (err) {
+                console.error(err);
+                alert('Error enviando mensaje: ' + (err.message || 'revisa que el servidor esté encendido'));
+              }
             }
             async function cargarSalas() {
                 try {
                     const res = await fetch('/api/salas');
                     const salas = await res.json();
                     const container = document.getElementById('salas-container');
+                    if (!container) return;
                     container.innerHTML = salas.map(s=>{
 
 const canJoin = s.participantes < s.limite && s.estado === 'disponible';
@@ -1602,24 +2360,217 @@ async function renderParticipants(id){
             }
 
             // Inicializar
-            // ===== COLA GLOBAL 5v5 (UI) =====
-            const COLA_SALA_ID = 2; // backend: Ranked 5v5 (matchmaking automático por 10)
-            let colaPolling = null;
+            // ===== COLA GLOBAL 5v5 GRATIS =====
+            let colaGratisData = { cola: [], salas: [] };
 
-            function renderColaJugador(p, isMe) {
-                const avatarUrl = p.avatar || '';
-                return `
-                  <div class="participante-item" style="border-top:none;">
-                    <div class="participante-avatar" style="width:48px;height:48px;border-radius:12px;">
-                      ${avatarUrl ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#666;background:#1a1a1a" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`}
-                    </div>
-                    <div class="participante-info">
-                      <div class="participante-nombre">${p.username}${isMe ? ' (Tú)' : ''}</div>
-                      <div class="participante-mmr">MMR: ${p.mmr}</div>
-                    </div>
+            function renderPlayerEnCola(p, isMe) {
+              const avatarUrl = p.avatar || '';
+              return `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,45,0,0.2);border-radius:10px;${isMe ? 'border-color:rgba(6,188,220,0.5);background:rgba(6,188,220,0.08)' : ''}">
+                  <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,45,0,0.3);flex-shrink:0;">
+                    ${avatarUrl
+                      ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')" />`
+                      : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#FF2D00;font-size:13px" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`
+                    }
                   </div>
-                `;
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-weight:700;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.username}${isMe ? ' (Tú)' : ''}</div>
+                    <div style="color:var(--muted);font-size:11px;font-family:monospace;">ID: ${p.steamID.slice(-8)}</div>
+                  </div>
+                  <div style="color:#FF2D00;font-weight:800;font-size:13px;background:rgba(255,45,0,0.1);padding:4px 10px;border-radius:8px;border:1px solid rgba(255,45,0,0.3);">${p.mmr ?? 1000}</div>
+                </div>
+              `;
             }
+
+            function renderSalaCreada(sala) {
+              const equipoLine = (team, label, color) => {
+                if (!team || !team.length) return `<div style="color:var(--muted);font-size:12px;">${label}: sin jugadores</div>`;
+                return `<div style="display:flex;flex-direction:column;gap:4px;">
+                  ${team.map(p => `
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,45,0,0.3);flex-shrink:0;">
+                        ${p.avatar ? `<img src="${p.avatar}" style="width:100%;height:100%;object-fit:cover" />` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#FF2D00;font-size:10px">${(p.username||'U').charAt(0)}</div>`}
+                      </div>
+                      <span style="color:#fff;font-size:12px;font-weight:600;">${p.username}</span>
+                      <span style="color:var(--muted);font-size:11px;margin-left:auto;">MMR ${Number(p.mmr || 1000).toFixed(0)}</span>
+                    </div>
+                  `).join('')}
+                </div>`;
+              };
+
+              const safe = JSON.stringify(sala).replace(/"/g, '&quot;');
+              return `
+                <div class="sala-card" data-sala="${safe}" onclick="abrirSalaVS(this)" style="cursor:pointer;background:rgba(255,255,255,0.03);border:1px solid rgba(255,45,0,0.3);border-radius:14px;padding:14px;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="font-weight:900;color:#fff;font-size:14px;">${sala.nombre || 'Sala VS'}</div>
+                    <div style="font-size:11px;color:var(--muted);">hace un momento</div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;">
+                    ${equipoLine(sala.teamA, 'Equipo A', '#FF2D00')}
+                    <div style="font-size:18px;font-weight:1000;color:#fff;text-align:center;">VS</div>
+                    ${equipoLine(sala.teamB, 'Equipo B', '#FF4500')}
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                    <span style="background:rgba(25,113,194,0.2);border:1px solid rgba(25,113,194,0.6);color:#7fd9ff;padding:4px 10px;border-radius:8px;font-family:monospace;font-size:12px;font-weight:700;">Código: ${sala.codigoSala}</span>
+                    <span style="background:rgba(47,158,68,0.2);border:1px solid rgba(47,158,68,0.6);color:#5cb85c;padding:4px 10px;border-radius:8px;font-family:monospace;font-size:12px;font-weight:700;">Clave: ${sala.contraseñaSala}</span>
+                    <span style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);color:#fff;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;">MMR ${(sala.mmrAvgA ?? 0).toFixed(1)} vs ${(sala.mmrAvgB ?? 0).toFixed(1)}</span>
+                  </div>
+                  <div style="margin-top:8px;text-align:center;color:var(--muted);font-size:12px;">Toca para ver detalle</div>
+                </div>
+              `;
+            }
+
+            function actualizarUICola(cola, salas) {
+              colaGratisData.cola = cola || [];
+              colaGratisData.salas = salas || [];
+
+              document.getElementById('q-cola-count').textContent = String((cola || []).length);
+              document.getElementById('q-salas-count').textContent = String((salas || []).length);
+
+              const miSteamID = usuarioActual?.steamID;
+              const qPlayersEl = document.getElementById('q-players');
+
+              if ((cola || []).length === 0) {
+                qPlayersEl.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">No hay jugadores en cola</div>';
+              } else {
+                qPlayersEl.innerHTML = (cola || []).map(p => renderPlayerEnCola(p, p.steamID === miSteamID)).join('');
+              }
+
+              const qSalasEl = document.getElementById('q-salas');
+              if ((salas || []).length === 0) {
+                qSalasEl.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">No hay salas creadas</div>';
+              } else {
+                qSalasEl.innerHTML = (salas || []).map(s => renderSalaCreada(s)).join('');
+              }
+
+              const btnEnter = document.getElementById('btn-entrar-cola');
+              const btnSalir = document.getElementById('btn-salir-cola');
+              const enCola = miSteamID && (cola || []).some(p => p.steamID === miSteamID);
+              if (btnEnter) btnEnter.style.display = enCola ? 'none' : 'inline-block';
+              if (btnSalir) btnSalir.style.display = enCola ? 'inline-block' : 'none';
+
+              const btnCrear = document.getElementById('btn-crear-sala-vs');
+              if (btnCrear) {
+                const esAdmin = usuarioActual && usuarioActual.es_admin;
+                const hay10 = (cola || []).length >= 10;
+                btnCrear.style.display = (esAdmin && hay10) ? 'inline-block' : 'none';
+              }
+            }
+
+             async function entrarCola() {
+               const btnEnter = document.getElementById('btn-entrar-cola');
+               if (!btnEnter) return;
+               btnEnter.disabled = true;
+               try {
+                 const res = await fetch('/api/cola-gratis/entrar', { method: 'POST' });
+                 const data = await res.json().catch(() => ({}));
+                 if (!res.ok) throw new Error(data.error || 'No se pudo entrar a la cola');
+                 mostrarNotificacion('Entraste a la cola 5v5 gratis');
+               } catch (err) {
+                 alert(err.message || err);
+               } finally {
+                 btnEnter.disabled = false;
+               }
+               cargarEstadoCola();
+             }
+
+             async function salirCola() {
+               const btnSalir = document.getElementById('btn-salir-cola');
+               if (!btnSalir) return;
+               btnSalir.disabled = true;
+               try {
+                 const res = await fetch('/api/cola-gratis/salir', { method: 'POST' });
+                 const data = await res.json().catch(() => ({}));
+                 if (!res.ok) throw new Error(data.error || 'No se pudo salir de la cola');
+                 mostrarNotificacion('Saliste de la cola');
+               } catch (err) {
+                 alert(err.message || err);
+               } finally {
+                 btnSalir.disabled = false;
+               }
+               cargarEstadoCola();
+             }
+
+            async function cargarEstadoCola() {
+              try {
+                const res = await fetch('/api/cola-gratis/estado');
+                if (!res.ok) return;
+                const data = await res.json();
+                actualizarUICola(data.cola, data.salas);
+              } catch (e) {
+                console.error('Error cargando estado cola:', e);
+              }
+            }
+
+            function abrirCrearSalaVS(){
+              if (!usuarioActual || !usuarioActual.es_admin) return alert('Solo admin');
+              const cola = colaGratisData.cola || [];
+              if (cola.length < 10) return alert(`Faltan jugadores. En cola: ${cola.length}/10`);
+              document.getElementById('cs-queue-info').textContent = `En cola: ${cola.length} jugadores`;
+              document.getElementById('crear-sala-modal').style.display = 'flex';
+            }
+
+            function cerrarCrearSalaVS(){
+              document.getElementById('crear-sala-modal').style.display = 'none';
+            }
+
+            async function confirmarCrearSalaVS(){
+              const nombre = (document.getElementById('cs-nombre').value || '').trim() || 'Sala VS';
+              const contraseña = (document.getElementById('cs-pass').value || '').trim() || '';
+              const btn = document.querySelector('#crear-sala-modal .primary');
+              if (btn) btn.disabled = true;
+              try {
+                const res = await fetch('/api/cola-gratis/admin/crear-sala', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ nombreSala: nombre, contraseñaSala: contraseña })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'No se pudo crear la sala');
+                cerrarCrearSalaVS();
+                mostrarNotificacion('Sala VS creada');
+              } catch (err) {
+                alert(err.message || err);
+              } finally {
+                if (btn) btn.disabled = false;
+              }
+            }
+
+            function abrirSalaVS(el){
+              const safe = el && el.getAttribute('data-sala');
+              if (!safe) return;
+              let sala;
+              try { sala = JSON.parse(safe); } catch (e) { return; }
+              const equipo = jugador => `
+                <div style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);padding:10px;border-radius:10px;">
+                  <div style="width:36px;height:36px;border-radius:10px;background:#1a1a1a;border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;color:#666;font-weight:900;overflow:hidden;">
+                    ${jugador.avatar ? `<img src="${jugador.avatar}" style="width:100%;height:100%;object-fit:cover" />` : (jugador.username||'U').charAt(0)}
+                  </div>
+                  <div style="flex:1;">
+                    <div style="color:#fff;font-weight:700;font-size:14px;">${jugador.username || 'Jugador'}</div>
+                    <div style="color:rgba(255,255,255,0.7);font-size:12px;">MMR ${Number(jugador.mmr || 1000).toFixed(0)}</div>
+                  </div>
+                </div>
+              `;
+              document.getElementById('sala-vs-title').textContent = sala.nombre || 'Sala VS';
+              document.getElementById('sala-vs-teamA').innerHTML = (sala.teamA || []).map(equipo).join('');
+              document.getElementById('sala-vs-teamB').innerHTML = (sala.teamB || []).map(equipo).join('');
+              document.getElementById('sala-vs-codigo').textContent = sala.codigoSala || '';
+              document.getElementById('sala-vs-pass').textContent = sala.contraseñaSala || '';
+              document.getElementById('sala-vs-modal').style.display = 'flex';
+            }
+
+            function cerrarSalaVS(){
+              document.getElementById('sala-vs-modal').style.display = 'none';
+            }
+
+            function mostrarNotificacion(msg) {
+               const el = document.createElement('div');
+               el.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#FF2D00;color:#fff;padding:10px 20px;border-radius:10px;font-weight:700;z-index:3000;box-shadow:0 0 20px rgba(255,45,0,0.5);';
+               el.textContent = msg;
+               document.body.appendChild(el);
+               setTimeout(() => el.remove(), 2500);
+             }
 
             function renderEquipos(match) {
                 const teamA = match.teamA || [];
@@ -1713,164 +2664,220 @@ async function renderParticipants(id){
                 `;
             }
 
-            async function pollCola() {
-                try {
-                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/state`);
-                    if (!res.ok) return;
-                    const st = await res.json();
-                    const colaCount = st?.colaCount ?? 0;
-                    document.getElementById('q-cola-count').textContent = String(colaCount);
 
-                    const match = st?.match;
-                    const estado = match?.estado;
-                    const qStateEl = document.getElementById('q-state');
-                    const qEtaEl = document.getElementById('q-eta');
 
-                    const miSteamID = usuarioActual?.steamID;
+            const btnBuzon = document.getElementById('btn-buzon');
+            const btnRetiro = document.getElementById('btn-retiro');
+            const btnEnviarRetiro = document.getElementById('btn-enviar-retiro');
+            const btnCancelarRetiro = document.getElementById('btn-cancelar-retiro');
+            const btnCerrarRetiro = document.getElementById('btn-cerrar-retiro');
+            const btnCerrarBuzon = document.getElementById('btn-cerrar-buzon');
+            const btnCerrarBuzonFooter = document.getElementById('btn-cerrar-buzon-footer');
+            const btnCerrarRecargaFlotante = document.getElementById('btn-cerrar-recarga-flotante');
+            const retiroModal = document.getElementById('retiro-modal');
+            const buzonModal = document.getElementById('buzon-modal');
+            const recargaFloatingModal = document.getElementById('recarga-floating-modal');
 
-                    if (!estado || estado === 'idle') {
-                        qStateEl.textContent = 'Esperando';
-                        qEtaEl.textContent = '”';
-                        document.getElementById('q-players').innerHTML = '';
-                        return;
-                    }
-
-                    if (estado === 'activo') {
-                        qStateEl.textContent = 'En cola';
-                        qEtaEl.textContent = '...';
-
-                        // Backend SÍ devuelve lista de cola en st.cola (con avatar/nombre/mmr)
-                        const cola = Array.isArray(st?.cola) ? st.cola : [];
-                        const miSteamID = usuarioActual?.steamID;
-
-                        const renderPlayers = (list) => {
-                          if (!list.length) {
-                            return '<div style="color:var(--muted);padding:10px 0">Esperando jugadores…</div>';
-                          }
-                          return list.slice(0, 10).map(p => {
-                            const avatarUrl = p.avatar || '';
-                            const isMe = miSteamID && p.steamID === miSteamID;
-                            return `
-                              <div class="participante-item" style="border-top:none;${isMe ? 'background:rgba(6,188,220,0.08)' : 'opacity:0.95'}">
-                                <div class="participante-avatar" style="width:48px;height:48px;border-radius:12px;overflow:hidden;">
-                                  ${avatarUrl
-                                    ? `<img src="${avatarUrl}" alt="${p.username}" style="width:100%;height:100%;object-fit:cover" onclick="verPerfil('${p.steamID}')"/>`
-                                    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#666;background:#1a1a1a" onclick="verPerfil('${p.steamID}')">${(p.username||'U').charAt(0)}</div>`
-                                  }
-                                </div>
-                                <div class="participante-info">
-                                  <div class="participante-nombre">${p.username}${isMe ? ' (Tú)' : ''}</div>
-                                  <div class="participante-mmr">MMR: ${p.mmr ?? '”'}</div>
-                                </div>
-                              </div>
-                            `;
-                          }).join('');
-                        };
-
-                        document.getElementById('q-players').innerHTML = renderPlayers(cola);
-                        return;
-                    }
-
-                    if (estado === 'equipos_armados') {
-                        qStateEl.textContent = 'Emparejado';
-                        qEtaEl.textContent = '”';
-                        renderEquipos(match);
-                        return;
-                    }
-
-                    if (estado === 'confirmando_15s') {
-                        qStateEl.textContent = 'Confirmación';
-                        qEtaEl.textContent = String(match.readySecondsRemaining ?? 0) + 's';
-                        document.getElementById('q-players').innerHTML = '<div style="color:var(--muted);padding:10px 0">Jugadores confirmando…</div>';
-                        return;
-                    }
-                } catch (e) {
-                    // ignore
-                }
+            if (btnBuzon) btnBuzon.addEventListener('click', abrirBuzon);
+            if (btnRetiro) btnRetiro.addEventListener('click', abrirRetiro);
+            if (btnEnviarRetiro) btnEnviarRetiro.addEventListener('click', solicitarRetiro);
+            if (btnCancelarRetiro) btnCancelarRetiro.addEventListener('click', cerrarRetiro);
+            if (btnCerrarRetiro) btnCerrarRetiro.addEventListener('click', cerrarRetiro);
+            if (btnCerrarBuzon) btnCerrarBuzon.addEventListener('click', cerrarBuzon);
+            if (btnCerrarBuzonFooter) btnCerrarBuzonFooter.addEventListener('click', cerrarBuzon);
+            if (btnCerrarRecargaFlotante) btnCerrarRecargaFlotante.addEventListener('click', cerrarRecargaFlotante);
+            if (retiroModal) {
+                retiroModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'retiro-modal') cerrarRetiro();
+                });
             }
-
-            async function entrarCola() {
-                const btnEnter = document.getElementById('btn-entrar-cola');
-                const stId = usuarioActual?.steamID;
-                // Evita el error del backend si ya estás en cola (click repetido)
-                if (stId) {
-                    try {
-                        const res0 = await fetch(`/api/salas/${COLA_SALA_ID}/state`);
-                        const st0 = await res0.json();
-                        if (Array.isArray(st0?.cola) && st0.cola.some(p => p.steamID === stId)) {
-                            // Ya estás: solo mostramos que puedes salir
-                            document.getElementById('btn-salir-cola').style.display = 'inline-block';
-                            btnEnter.style.display = 'none';
-                            return;
-                        }
-                    } catch (e) {
-                        // si falla, igual seguimos con el join
-                    }
-                }
-
-                btnEnter.disabled = true;
-                try {
-                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/join`, { method: 'POST' });
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.error || 'No se pudo entrar');
-
-                    document.getElementById('btn-salir-cola').style.display = 'inline-block';
-                    btnEnter.style.display = 'none';
-
-                    if (colaPolling) clearInterval(colaPolling);
-                    await pollCola();
-                    colaPolling = setInterval(pollCola, 1000);
-                } catch (err) {
-                    alert(err.message || err);
-                } finally {
-                    btnEnter.disabled = false;
-                }
+            if (buzonModal) {
+                buzonModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'buzon-modal') cerrarBuzon();
+                });
             }
+            const btnDonar = document.getElementById('btn-donar');
+            if (btnDonar) btnDonar.addEventListener('click', abrirDonar);
 
-            async function salirCola() {
-                const btnSalir = document.getElementById('btn-salir-cola');
-                btnSalir.disabled = true;
-                try {
-                    const res = await fetch(`/api/salas/${COLA_SALA_ID}/leave`, { method: 'POST' });
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.error || 'No se pudo salir');
-
-                    document.getElementById('btn-salir-cola').style.display = 'none';
-                    document.getElementById('btn-entrar-cola').style.display = 'inline-block';
-
-                    if (colaPolling) clearInterval(colaPolling);
-                    colaPolling = null;
-
-                    document.getElementById('q-state').textContent = 'Esperando';
-                    document.getElementById('q-eta').textContent = '”';
-                    document.getElementById('q-cola-count').textContent = '0';
-                    document.getElementById('q-players').innerHTML = '';
-                } catch (err) {
-                    alert(err.message || err);
-                } finally {
-                    btnSalir.disabled = false;
-                }
+            const donarModal = document.getElementById('donar-modal');
+            const btnCerrarDonar = document.getElementById('btn-cerrar-donar');
+            if (btnCerrarDonar) btnCerrarDonar.addEventListener('click', cerrarDonar);
+            if (donarModal) {
+                donarModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'donar-modal') cerrarDonar();
+                });
             }
+            if (recargaFloatingModal) {
+                recargaFloatingModal.addEventListener('click', (e) => {
+                    if (e.target.id === 'recarga-floating-modal') cerrarRecargaFlotante();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    cerrarRetiro();
+                    cerrarBuzon();
+                    cerrarRecargaFlotante();
+                    cerrarCrearSalaVS();
+                    cerrarSalaVS();
+                    cerrarDonar();
+                }
+            });
 
             // eventos cola
-            document.getElementById('btn-entrar-cola').addEventListener('click', entrarCola);
-            document.getElementById('btn-salir-cola').addEventListener('click', salirCola);
+            const btnEntrarCola = document.getElementById('btn-entrar-cola');
+            const btnSalirCola = document.getElementById('btn-salir-cola');
+            const btnCrearSalaVS = document.getElementById('btn-crear-sala-vs');
+            if (btnEntrarCola) btnEntrarCola.addEventListener('click', entrarCola);
+            if (btnSalirCola) btnSalirCola.addEventListener('click', salirCola);
+            if (btnCrearSalaVS) btnCrearSalaVS.addEventListener('click', abrirCrearSalaVS);
+
+            const btnCrearDnmc = document.getElementById('btn-crear-dnmc');
+            if (btnCrearDnmc) btnCrearDnmc.addEventListener('click', crearPreguntaDnmc);
+
+            const btnChatEnviar = document.getElementById('btn-chat-enviar');
+            const chatInput = document.getElementById('chat-input');
+            if (btnChatEnviar) btnChatEnviar.addEventListener('click', enviarMensajeChat);
+            if (chatInput) {
+              chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  enviarMensajeChat();
+                }
+              });
+            }
 
             // Inicializar
             cargarUsuario();
             cargarTituloInicio();
+            cargarTotalDonado();
+            cargarTotalDinamicasDnmc();
+            cargarPreguntaDnmcActiva();
             cargarSalas();
             cargarAdmin();
             cargarSliderImages();
             initHeroSlider();
             initHome();
+            cargarEstadoCola();
+            setInterval(cargarEstadoCola, 2000);
             setInterval(cargarUsuario, 8000);
+            setInterval(cargarBuzonCount, 15000);
+            setInterval(cargarTotalDonado, 15000);
+            setInterval(cargarTotalDinamicasDnmc, 15000);
+            setInterval(cargarPreguntaDnmcActiva, 5000);
+            setInterval(cargarChatMensajes, 3000);
             setInterval(() => {
               if (document.getElementById('home') && document.getElementById('home').classList.contains('active')) {
                 cargarHomeRanking();
               }
             }, 10000);
         </script>
+
+        <button id="btn-donar" class="floating-recarga-btn" type="button" onclick="abrirDonar()" style="right:auto;left:22px;">DONAR</button>
+
+        <button id="btn-recarga-flotante" class="floating-recarga-btn" type="button" onclick="abrirRecargaFlotante()">Recarga</button>
+
+        <div id="retiro-modal" class="modal-overlay">
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="retiro-title">
+            <div class="modal-header">
+              <h2 id="retiro-title" class="modal-title">Solicitar retiro</h2>
+              <button id="btn-cerrar-retiro" class="modal-close" type="button" aria-label="Cerrar" onclick="cerrarRetiro()">×</button>
+            </div>
+            <p class="modal-hint">Saldo disponible: <b id="retiro-saldo-disponible">S/ 0.00</b></p>
+            <div class="modal-field">
+              <label for="retiro-monto">Monto</label>
+              <input id="retiro-monto" type="number" min="1" step="0.50" placeholder="Ej: 20">
+            </div>
+            <div class="modal-field">
+              <label for="retiro-moneda">Moneda</label>
+              <select id="retiro-moneda">
+                <option value="PEN">Soles Peruanos (S/)</option>
+                <option value="ARS">Pesos Argentinos ($)</option>
+                <option value="USD">Dólares Americanos (US$)</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label for="retiro-metodo">Método de pago</label>
+              <select id="retiro-metodo">
+                <option value="Yape">Yape</option>
+                <option value="Plin">Plin</option>
+                <option value="BCP">BCP</option>
+                <option value="Interbank">Interbank</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label for="retiro-cuenta">Número o cuenta</label>
+              <input id="retiro-cuenta" type="text" placeholder="Ej: 998765432">
+            </div>
+            <div class="modal-field">
+              <label for="retiro-observacion">Observación opcional</label>
+              <textarea id="retiro-observacion" placeholder="Mensaje para el administrador"></textarea>
+            </div>
+            <div id="retiro-msg" style="margin-top:10px;color:#a0f0b0;font-size:14px;"></div>
+            <div class="modal-actions">
+              <button id="btn-cancelar-retiro" class="btn ghost" type="button" onclick="cerrarRetiro()">Cancelar</button>
+              <button id="btn-enviar-retiro" class="btn primary" type="button" onclick="solicitarRetiro()">Solicitar retiro</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="buzon-modal" class="modal-overlay">
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="buzon-title">
+            <div class="modal-header">
+              <h2 id="buzon-title" class="modal-title">Buzón</h2>
+              <button id="btn-cerrar-buzon" class="modal-close" type="button" aria-label="Cerrar" onclick="cerrarBuzon()">×</button>
+            </div>
+            <div id="buzon-list" class="buzon-list"></div>
+            <div class="modal-actions">
+              <button id="btn-cerrar-buzon-footer" class="btn primary" type="button" onclick="cerrarBuzon()">Cerrar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="recarga-floating-modal" class="modal-overlay">
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="recarga-floating-title">
+            <div class="modal-header">
+              <h2 id="recarga-floating-title" class="modal-title">Recarga rápida</h2>
+              <button id="btn-cerrar-recarga-flotante" class="modal-close" type="button" aria-label="Cerrar" onclick="cerrarRecargaFlotante()">×</button>
+            </div>
+            <div class="recarga-floating-grid">
+              <div id="recarga-floating-qr" class="recarga-floating-qr">QR no cargado</div>
+              <div>
+                <div class="modal-hint" style="margin:0 0 10px;">Administrador: <b id="recarga-floating-name">Administrador</b></div>
+                <div class="modal-hint" style="margin:0 0 14px;">WhatsApp: <b id="recarga-floating-wsp">+51 9XXXXXXXX</b></div>
+                <div class="recarga-steps">
+                  <div><strong>1.</strong> Realiza el pago usando Banca Móvil o Yape.</div>
+                  <div><strong>2.</strong> Envía el comprobante y tu nickname por WhatsApp.</div>
+                  <div><strong>3.</strong> La recarga se acreditará en menos de 30 minutos.</div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn ghost" type="button" onclick="cerrarRecargaFlotante()">Cerrar</button>
+              <button class="green-btn" type="button" onclick="abrirWhatsApp()">Enviar comprobante</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="donar-modal" class="modal-overlay">
+          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="donar-title" style="text-align:center;max-width:420px;">
+            <div class="modal-header">
+              <h2 id="donar-title" class="modal-title">Donar</h2>
+              <button id="btn-cerrar-donar" class="modal-close" type="button" aria-label="Cerrar" onclick="cerrarDonar()">×</button>
+            </div>
+            <div id="donar-content">
+              <div class="modal-hint" style="text-align:center;">Apoya el servidor / VPS / mejoras.</div>
+              <div class="modal-field">
+                <label for="donar-monto">Monto a donar (S/)</label>
+                <input id="donar-monto" type="number" min="1" step="0.50" placeholder="Ej: 10" style="text-align:center;font-weight:800;font-size:16px;" />
+              </div>
+              <div class="modal-actions" style="justify-content:center;">
+                <button id="btn-do-donar" class="btn primary" type="button" onclick="doDonar()">Donar</button>
+              </div>
+              <div id="donar-msg" style="margin-top:10px;color:#a0f0b0;font-size:14px;"></div>
+            </div>
+          </div>
+        </div>
 
         <div id="result-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;z-index:1000;">
           <div style="background:#111;max-width:520px;width:90%;padding:24px;border-radius:16px;border:1px solid #1a1a1a;box-shadow:0 0 40px rgba(0,0,0,0.75);">
@@ -1885,6 +2892,51 @@ async function renderParticipants(id){
             <div style="display:flex;gap:12px;justify-content:flex-end;">
               <button class="btn" style="background:#2d3748;color:#fff;border-radius:10px;padding:12px 18px;" onclick="cerrarResultadoModal()">Cancelar</button>
               <button class="btn" style="background:#06bcdc;color:#0d1117;border-radius:10px;padding:12px 18px;" onclick="enviarResultado()">Enviar resultado</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="crear-sala-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:1500;">
+          <div style="background:#111;max-width:560px;width:94%;padding:24px;border-radius:16px;border:1px solid #1a1a1a;box-shadow:0 0 50px rgba(255,45,0,0.25);">
+            <h2 style="margin-bottom:14px;color:#fff;">Crear Sala VS <span id="cs-queue-info" style="color:var(--muted);font-size:13px;font-weight:400"></span></h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+              <div>
+                <label style="display:block;margin-bottom:6px;color:#aaa;">Nombre de sala</label>
+                <input id="cs-nombre" type="text" value="Sala VS" style="width:100%;padding:10px;border-radius:10px;border:1px solid #222;background:#0c0c0c;color:#fff;" />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:6px;color:#aaa;">Contraseña</label>
+                <input id="cs-pass" type="text" placeholder="Se genera automáticamente" style="width:100%;padding:10px;border-radius:10px;border:1px solid #222;background:#0c0c0c;color:#fff;" />
+              </div>
+            </div>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">Se usarán los primeros <b style="color:#fff;">10 jugadores</b> de la cola (5 vs 5).</p>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+              <button class="btn ghost" onclick="cerrarCrearSalaVS()">Cancelar</button>
+              <button class="btn primary" onclick="confirmarCrearSalaVS()">Confirmar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="sala-vs-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:1600;">
+          <div style="background:#111;max-width:720px;width:96%;padding:24px;border-radius:16px;border:1px solid #1a1a1a;box-shadow:0 0 40px rgba(0,0,0,0.75);">
+            <h2 style="margin-bottom:14px;color:#fff;" id="sala-vs-title">Sala creada</h2>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;margin-bottom:14px;">
+              <div>
+                <div style="font-weight:900;color:#FF2D00;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Equipo A</div>
+                <div id="sala-vs-teamA" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+              <div style="font-size:22px;font-weight:1000;color:#fff;text-align:center;text-shadow:0 0 12px rgba(255,45,0,0.6);">VS</div>
+              <div>
+                <div style="font-weight:900;color:#FF4500;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;text-align:right;">Equipo B</div>
+                <div id="sala-vs-teamB" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <span style="background:rgba(25,113,194,0.2);border:1px solid rgba(25,113,194,0.6);color:#7fd9ff;padding:6px 12px;border-radius:8px;font-family:monospace;font-size:13px;font-weight:700;">Código: <span id="sala-vs-codigo"></span></span>
+              <span style="background:rgba(47,158,68,0.2);border:1px solid rgba(47,158,68,0.6);color:#5cb85c;padding:6px 12px;border-radius:8px;font-family:monospace;font-size:13px;font-weight:700;">Clave: <span id="sala-vs-pass"></span></span>
+            </div>
+            <div style="margin-top:14px;text-align:right;">
+              <button class="btn primary" onclick="cerrarSalaVS()">Entendido</button>
             </div>
           </div>
         </div>

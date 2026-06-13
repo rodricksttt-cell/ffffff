@@ -3,47 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PANEL Admin — FEKA-SALAS</title>
+  <title>PANEL Admin — Match Salas</title>
   <style>
     /* ============================================
-       PANEL ADMIN - TEMA NEGRO VOLCÁNICO + ROJO MAGMA
+       PANEL ADMIN - TEMA NEGRO VOLCÁNICO + GRIS METÁLICO
        ============================================ */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     
-    :root {
-      --bg-primary: #0A0A0A;
-      --bg-secondary: #111111;
-      --bg-tertiary: #1A1A1A;
-      --border-color: #B30000;
-      --border-dark: rgba(255,45,0,0.35);
-      --text-primary: #FFFFFF;
-      --text-secondary: #BDBDBD;
-      --text-muted: #888888;
-      --accent: #FF2D00;
-      --accent-hover: #FF4500;
-      --success: #FF2D00;
-      --success-bg: rgba(255,45,0,0.12);
-      --danger: #FF4500;
-      --danger-bg: rgba(255,45,0,0.15);
-      --warning: #FF2D00;
-      --warning-bg: rgba(255,45,0,0.12);
-      --info: #FF2D00;
-      --info-bg: rgba(255,45,0,0.12);
-    }
+:root {
+  --bg-primary: #0A0A0A;
+  --bg-secondary: #111111;
+  --bg-tertiary: #1A1A1A;
+  --border-color: #444444;
+  --border-dark: rgba(255,255,255,0.12);
+  --text-primary: #FFFFFF;
+  --text-secondary: #BDBDBD;
+  --text-muted: #888888;
+  --accent: #555555;
+  --accent-hover: #666666;
+  --success: #4ADE80;
+  --success-bg: rgba(74,222,128,0.12);
+  --danger: #F87171;
+  --danger-bg: rgba(248,113,113,0.15);
+  --warning: #FBBF24;
+  --warning-bg: rgba(251,191,36,0.12);
+  --info: #60A5FA;
+  --info-bg: rgba(96,165,250,0.12);
+}
     
-    body { 
-      background-color: #0A0A0A;
-      background-image:
-        radial-gradient(circle at 20% 30%, rgba(255,45,0,0.45) 0%, transparent 28%),
-        radial-gradient(circle at 75% 70%, rgba(255,69,0,0.42) 0%, transparent 30%),
-        radial-gradient(circle at 50% 90%, rgba(179,0,0,0.38) 0%, transparent 32%),
-        radial-gradient(circle at 85% 20%, rgba(255,45,0,0.32) 0%, transparent 26%),
-        radial-gradient(circle at 25% 75%, rgba(200,40,0,0.35) 0%, transparent 34%),
-        radial-gradient(circle at 60% 40%, rgba(255,69,0,0.28) 0%, transparent 40%);
-      color: var(--text-primary); 
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+body { 
+  background-color: #0A0A0A;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.45) 0%, transparent 28%),
+    radial-gradient(circle at 75% 70%, rgba(255,255,255,0.42) 0%, transparent 30%),
+    radial-gradient(circle at 50% 90%, rgba(255,255,255,0.38) 0%, transparent 32%),
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,0.32) 0%, transparent 26%),
+    radial-gradient(circle at 25% 75%, rgba(255,255,255,0.35) 0%, transparent 34%),
+    radial-gradient(circle at 60% 40%, rgba(255,255,255,0.28) 0%, transparent 40%);
+  color: var(--text-primary); 
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
     
     .admin-container { display: flex; height: 100vh; }
     
@@ -66,7 +66,7 @@
       border-bottom: 2px solid var(--border-color);
       letter-spacing: 1px;
       text-transform: uppercase;
-      background: linear-gradient(180deg, rgba(255,45,0,0.08), transparent);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent);
     }
     
     .sidebar-item {
@@ -77,22 +77,22 @@
       color: var(--text-secondary);
       font-weight: 500;
       font-size: 0.95rem;
-      border-bottom: 1px solid rgba(255,45,0,0.18);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
     }
     
     .sidebar-item:hover { 
       background: var(--bg-tertiary);
       color: var(--text-primary);
       border-left-color: var(--accent);
-      box-shadow: inset 0 0 18px rgba(255,45,0,0.12);
+      box-shadow: inset 0 0 18px rgba(255,255,255,0.08);
     }
     
     .sidebar-item.active { 
-      background: linear-gradient(90deg, rgba(255,45,0,0.18), transparent);
+      background: linear-gradient(90deg, rgba(255,255,255,0.12), transparent);
       border-left-color: var(--accent);
       color: var(--accent);
       font-weight: 600;
-      box-shadow: inset 0 0 22px rgba(255,45,0,0.12);
+      box-shadow: inset 0 0 22px rgba(255,255,255,0.08);
     }
     
     /* Main Content */
@@ -101,6 +101,7 @@
       padding: 2rem 2.5rem; 
       overflow-y: auto;
       background: var(--bg-secondary);
+      width: 100%;
     }
     
     /* Header */
@@ -136,7 +137,7 @@
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
-      box-shadow: 0 0 18px rgba(255,45,0,0.35);
+      box-shadow: 0 0 18px rgba(255,255,255,0.2);
     }
     
     /* Tab Content */
@@ -152,7 +153,7 @@
       overflow: hidden;
       margin-bottom: 2rem;
       border: 1px solid var(--border-color);
-      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+      box-shadow: 0 0 22px rgba(255,255,255,0.08);
     }
     
     .table th {
@@ -169,12 +170,12 @@
     
     .table td {
       padding: 1rem 1.25rem;
-      border-bottom: 1px solid rgba(255,45,0,0.18);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
       color: var(--text-secondary);
     }
     
     .table tbody tr:last-child td { border-bottom: none; }
-    .table tbody tr:hover { background: rgba(255,45,0,0.06); }
+    .table tbody tr:hover { background: rgba(255,255,255,0.05); }
     
     /* Badges */
     .badge {
@@ -187,7 +188,7 @@
       background: var(--success-bg);
       color: var(--accent);
       border-color: var(--accent);
-      box-shadow: 0 0 12px rgba(255,45,0,0.15);
+      box-shadow: 0 0 12px rgba(255,255,255,0.1);
     }
     .badge-pending { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
     .badge-approved { background: var(--success-bg); color: var(--success); border-color: var(--success); }
@@ -210,7 +211,7 @@
       background: var(--bg-tertiary);
       border-color: var(--accent);
       color: #fff;
-      box-shadow: 0 0 14px rgba(255,45,0,0.28);
+      box-shadow: 0 0 14px rgba(255,255,255,0.18);
     }
     
     .btn-small { 
@@ -226,7 +227,7 @@
     .btn-approve:hover { 
       background: var(--accent-hover);
       border-color: var(--accent-hover);
-      box-shadow: 0 0 18px rgba(255,45,0,0.45);
+      box-shadow: 0 0 18px rgba(255,255,255,0.25);
     }
     
     .btn-reject { 
@@ -237,7 +238,7 @@
     .btn-reject:hover { 
       background: var(--danger);
       color: #fff;
-      box-shadow: 0 0 18px rgba(255,45,0,0.45);
+      box-shadow: 0 0 18px rgba(255,255,255,0.25);
     }
     
     /* Forms */
@@ -265,7 +266,7 @@
     .form-input:focus { 
       outline: none; 
       border-color: var(--accent);
-      box-shadow: 0 0 14px rgba(255,45,0,0.3);
+      box-shadow: 0 0 14px rgba(255,255,255,0.18);
     }
     
     .form-input::placeholder {
@@ -282,7 +283,7 @@
       padding: 1.5rem;
       border-radius: 10px;
       border: 1px solid var(--border-color);
-      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+      box-shadow: 0 0 22px rgba(255,255,255,0.08);
     }
     
     .card-title {
@@ -318,7 +319,7 @@
       border-radius: 10px;
       border: 1px solid var(--border-color);
       border-left: 4px solid var(--accent);
-      box-shadow: 0 0 22px rgba(255,45,0,0.12);
+      box-shadow: 0 0 22px rgba(255,255,255,0.08);
     }
     
     .stat-label { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
@@ -348,7 +349,7 @@
       max-width: 500px;
       width: 90%;
       border: 2px solid var(--border-color);
-      box-shadow: 0 0 40px rgba(255,45,0,0.25);
+      box-shadow: 0 0 40px rgba(255,255,255,0.16);
     }
     
     .modal-content h2 {
@@ -367,7 +368,8 @@
       border: 1px solid var(--accent);
       background: var(--success-bg);
       color: var(--accent);
-      box-shadow: 0 0 14px rgba(255,45,0,0.15);
+      box-shadow: 0 0 14px rgba(255,255,255,0.1);
+      text-align: center;
     }
     
     /* Links in tables */
@@ -388,7 +390,7 @@
       border: 1px solid var(--border-color);
       border-radius: 8px;
       padding: 12px;
-      box-shadow: 0 0 18px rgba(255,45,0,0.1);
+      box-shadow: 0 0 18px rgba(255,255,255,0.07);
     }
     
     /* Responsive adjustments */
@@ -402,75 +404,100 @@
 <body>
   <div class="admin-container">
     <!-- Sidebar -->
-    <div class="sidebar">
-      <div class="sidebar-title">PANEL ADMIN</div>
-      <div class="sidebar-item active" onclick="cambiarTab(0)">Gestionar Recargas</div>
-      <div class="sidebar-item" onclick="cambiarTab(1)">Agregar Saldo</div>
-      <div class="sidebar-item" onclick="cambiarTab(2)">Agregar MMR</div>
-      <div class="sidebar-item" onclick="cambiarTab(3)">Resultados</div>
-      <div class="sidebar-item" onclick="cambiarTab(4)">Imagenes Slider</div>
-      <div class="sidebar-item" onclick="cambiarTab(5)">Accesos Admin</div>
-      <div class="sidebar-item" onclick="cambiarTab(6)">Sanciones</div>
-      <div class="sidebar-item" onclick="cambiarTab(7)">Buscar Match</div>
-    </div>
+     <div class="sidebar">
+       <div class="sidebar-title">PANEL ADMIN</div>
+        <div class="sidebar-item active" onclick="cambiarTab(0)">Solicitudes de Retiro</div>
+        <div class="sidebar-item" onclick="cambiarTab(1)">Gestionar Recargas</div>
+        <div class="sidebar-item" onclick="cambiarTab(2)">Agregar Saldo/MMR</div>
+        <div class="sidebar-item" onclick="cambiarTab(3)">Resultados</div>
+        <div class="sidebar-item" onclick="cambiarTab(4)">Imagenes Slider</div>
+        <div class="sidebar-item" onclick="cambiarTab(5)">Accesos Admin</div>
+        <div class="sidebar-item" onclick="cambiarTab(6)">Sanciones</div>
+        <div class="sidebar-item" onclick="cambiarTab(7)">Cola 5v5 Gratis</div>
+     </div>
     
     <!-- Main Content -->
     <div class="main-content">
       <div class="header">
-        <h1 id="page-title">Gestionar Recargas</h1>
+      <h1 id="page-title">Solicitudes de Retiro</h1>
 
         <button class="logout-btn" onclick="window.location.href='../index.html'">← Volver al Inicio</button>
       </div>
       <div id="admin-status"></div>
       
-      <!-- Tab 1: Recargas -->
+      <!-- Tab 0: Solicitudes de retiro -->
       <div class="tab-content active" id="tab-0">
-        <h2 class="section-title">Recargas Pendientes</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Monto</th>
-              <th>WSP</th>
-              <th>QR</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="recargas-body">
-            <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
-          </tbody>
-</table>
-      </div>
-      
-      <!-- Tab 2: Agregar Saldo -->
-      <div class="tab-content" id="tab-1">
-        <h2 class="section-title">Agregar Saldo a Usuario</h2>
-        <div class="card" style="max-width: 500px;">
-          <div class="form-group">
-            <label class="form-label">SteamID del Usuario</label>
-            <input type="text" class="form-input" id="user-steamid" placeholder="ej: 123456789">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+            <h2 class="section-title" style="margin:0;">Solicitudes de retiro</h2>
+            <button class="btn btn-small" onclick="cargarRetiros()">Actualizar</button>
           </div>
-          <div class="form-group">
-            <label class="form-label">Moneda</label>
-            <select class="form-input" id="moneda-saldo" onchange="actualizarLabelSaldo()">
-              <option value="PEN">Soles Peruanos (S/.)</option>
-              <option value="ARS">Pesos Argentinos ($)</option>
-              <option value="USD">Dólares Americanos (US$)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" id="label-monto-saldo">Monto (S/.)</label>
-            <input type="number" class="form-input" id="monto-saldo" placeholder="100" min="1" step="0.50">
-          </div>
-          <button class="btn btn-approve" style="width: 100%;" onclick="agregarSaldo()">Agregar Saldo</button>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Monto</th>
+                <th>Método</th>
+                <th>Cuenta</th>
+                <th>Fecha</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="retiros-pendientes-body">
+              <tr><td colspan="6" style="text-align:center;">Cargando...</td></tr>
+            </tbody>
+          </table>
         </div>
-</div>
-      
-       <!-- Tab 3: Agregar MMR -->
-<div class="tab-content" id="tab-2">
-          <h2 class="section-title">Agregar MMR a Usuario</h2>
-          <div class="card" style="max-width: 500px;">
+      </div>
+
+      <!-- Tab 1: Gestionar Recargas -->
+      <div class="tab-content" id="tab-1">
+        <h2 class="section-title">Gestionar Recargas</h2>
+        
+        <div class="card">
+          <h3 class="card-title" style="margin:0;">Historial de Saldo</h3>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Admin</th>
+                <th>Acción</th>
+                <th>Monto</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="saldo-movimientos-body">
+              <tr><td colspan="5" style="text-align: center;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-2">
+        <h2 class="section-title">Agregar Saldo / MMR</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;">
+          <div class="card">
+            <h3 class="card-title">Agregar Saldo</h3>
+            <div class="form-group">
+              <label class="form-label">SteamID del Usuario</label>
+              <input type="text" class="form-input" id="user-steamid" placeholder="ej: 123456789">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Moneda</label>
+              <select class="form-input" id="moneda-saldo" onchange="actualizarLabelSaldo()">
+                <option value="PEN">Soles Peruanos (S/.)</option>
+                <option value="ARS">Pesos Argentinos ($)</option>
+                <option value="USD">Dólares Americanos (US$)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" id="label-monto-saldo">Monto (S/.)</label>
+              <input type="number" class="form-input" id="monto-saldo" placeholder="100" min="1" step="0.50">
+            </div>
+            <button class="btn btn-approve" style="width: 100%;" onclick="agregarSaldo()">Agregar Saldo</button>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Agregar MMR</h3>
             <div class="form-group">
               <label class="form-label">SteamID del Usuario</label>
               <input type="text" class="form-input" id="user-mmr-steamid" placeholder="ej: 123456789">
@@ -483,8 +510,9 @@
             <div id="mmr-msg" style="margin-top:12px;color:var(--success)"></div>
           </div>
         </div>
-       
-        <!-- Tab 4: Resultados -->
+      </div>
+        
+        <!-- Tab 3: Resultados -->
        <div class="tab-content" id="tab-3">
         <h2 class="section-title">Resultados Pendientes</h2>
         <table class="table">
@@ -503,7 +531,7 @@
         </table>
 </div>
       
-      <!-- Tab 5: Slider -->
+      <!-- Tab 4: Slider -->
        <div class="tab-content" id="tab-4">
          <h2 class="section-title">Gestión de Imágenes</h2>
          <div class="card" style="max-width: 600px;">
@@ -520,7 +548,7 @@
          </div>
        </div>
 
-      <!-- Tab 6: Admin IDs -->
+      <!-- Tab 5: Admin IDs -->
        <div class="tab-content" id="tab-5">
         <h2 class="section-title">Dar acceso Admin</h2>
         <div class="card" style="max-width: 500px;">
@@ -618,25 +646,44 @@
       </div>
       </div>
 
-      <!-- Tab 7: Buscar Match -->
-       <div class="tab-content" id="tab-7">
-         <h2 class="section-title">Buscar Match en Vivo</h2>
-         <table class="table">
-           <thead>
-             <tr>
-               <th>Sala</th>
-               <th>Jugadores Listos</th>
-               <th>Código</th>
-               <th>Contraseña</th>
-               <th>Confirm Ends</th>
-               <th>Acciones</th>
-             </tr>
-           </thead>
-           <tbody id="matches-body">
-             <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
-           </tbody>
-</table>
-</div>
+        <!-- Tab 7: Cola 5v5 -->
+        <div class="tab-content" id="tab-7">
+          <h2 class="section-title">Cola 5v5 Gratis</h2>
+          <p style="color:var(--text-secondary);margin-bottom:16px;">Selecciona jugadores para el Equipo A y Equipo B (hasta 5 por equipo). No es necesario llenar ambos equipos.</p>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">Jugadores en cola</div>
+            <div id="admin-cola-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button class="btn btn-approve" onclick="refrescarColaAdmin()">Actualizar cola</button>
+              <button class="btn" onclick="limpiarSalasAdmin()">Limpiar salas</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-title">Salas creadas</div>
+            <div id="admin-salas-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Selección de equipos</div>
+            <div style="display:flex;justify-content:center;align-items:center;gap:24px;margin-bottom:16px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;max-width:360px;">
+                <div style="font-weight:800;color:var(--text-secondary);margin-bottom:8px;text-align:center;">Equipo A (elige 5)</div>
+                <div id="admin-pick-a" style="display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;"></div>
+              </div>
+              <div style="font-size:28px;font-weight:1000;color:#fff;text-shadow:0 0 12px rgba(255,255,255,0.35);">VS</div>
+              <div style="flex:1;min-width:220px;max-width:360px;">
+                <div style="font-weight:800;color:var(--text-secondary);margin-bottom:8px;text-align:center;">Equipo B (elige 5)</div>
+                <div id="admin-pick-b" style="display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;"></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:center;gap:12px;align-items:center;">
+              <button class="btn btn-approve" onclick="crearSalaVS()">Crear sala VS</button>
+              <span id="admin-crear-msg" style="color:var(--success);"></span>
+            </div>
+          </div>
+        </div>
 
     <!-- Modal QR -->
     <div class="modal" id="modal-qr">
@@ -678,21 +725,22 @@
       document.querySelectorAll('.sidebar-item')[index].classList.add('active');
 
       const titles = [
+        'Solicitudes de Retiro',
         'Gestionar Recargas',
-        'Agregar Saldo',
-        'Agregar MMR',
+        'Agregar Saldo/MMR',
         'Resultados Pendientes',
         'Gestión del Slider',
         'Dar acceso Admin',
         'Sanciones',
-        'Buscar Match'
+        'Cola 5v5 Gratis'
       ];
       document.getElementById('page-title').textContent = titles[index] || 'Panel Admin';
 
-      if (index === 0) cargarRecargas();
+      if (index === 0) cargarRetiros();
+      if (index === 1) { cargarRecargas(); cargarHistorialSaldo(); }
       if (index === 3) cargarResultados();
       if (index === 4) cargarSliderAdmin();
-      if (index === 7) cargarMatchesVs();
+      if (index === 7) refrescarColaAdmin();
     }
 
     function escapeHtml(str) {
@@ -907,7 +955,7 @@
 
 
     async function cambiarTituloInicio() {
-      const nuevo = prompt('Nuevo título del inicio (hero):', 'Bienvenido a la plataforma de FEKAS SALAS');
+      const nuevo = prompt('Nuevo título del inicio (hero):', 'MatchDota');
       if (!nuevo) return;
       try {
         const res = await fetch('/api/admin/site/home-title', {
@@ -935,6 +983,75 @@
       el.style.color = isError ? 'var(--danger)' : 'var(--success)';
       el.style.background = isError ? 'var(--danger-bg)' : 'var(--success-bg)';
       el.style.border = '1px solid ' + (isError ? 'var(--danger)' : 'var(--success)');
+    }
+
+    async function cargarRetiros() {
+      const auth = await authInfo();
+      if (!auth || !auth.dbUser || !auth.dbUser.es_admin) {
+        const el = document.getElementById('retiros-pendientes-body');
+        if (el) el.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8c8c;">No autorizado.</td></tr>';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/admin/retiros');
+        if (!res.ok) throw new Error('Error cargando retiros');
+        const retiros = await res.json();
+        const body = document.getElementById('retiros-pendientes-body');
+
+        if (!retiros.length) {
+          body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#aaa;">No hay retiros pendientes.</td></tr>';
+          return;
+        }
+
+        body.innerHTML = retiros.map(r => `
+          <tr>
+            <td>${escapeHtml(r.username || r.nombre_usuario || r.steamID)}<br><span style="color:#888;font-size:12px;">${escapeHtml(r.steamID)}</span></td>
+            <td>${Number(r.monto || 0).toFixed(2)} ${escapeHtml(r.moneda || 'PEN')}<br><span style="color:#888;font-size:12px;">S/ ${Number(r.monto_soles || 0).toFixed(2)}</span></td>
+            <td>${escapeHtml(r.metodo || '')}</td>
+            <td>${escapeHtml(r.cuenta || '')}</td>
+            <td>${escapeHtml(r.created_at || '')}</td>
+            <td>
+              <button class="btn btn-approve btn-small" onclick="aprobarRetiro(${r.id})">Aprobar</button>
+              <button class="btn btn-reject btn-small" onclick="rechazarRetiro(${r.id})">Rechazar</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error(err);
+        document.getElementById('retiros-pendientes-body').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#ff8c8c;">Error cargando retiros.</td></tr>';
+      }
+    }
+
+    async function aprobarRetiro(id) {
+      try {
+        const res = await fetch('/api/admin/retiros/aprobar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ retiroId: id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo aprobar el retiro');
+        cargarRetiros();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function rechazarRetiro(id) {
+      if (!confirm('¿Rechazar este retiro y devolver el saldo al usuario?')) return;
+      try {
+        const res = await fetch('/api/admin/retiros/rechazar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ retiroId: id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo rechazar el retiro');
+        cargarRetiros();
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     async function cargarRecargas() {
@@ -1264,12 +1381,150 @@ tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay recarg
        label.textContent = `Monto (${symbols[moneda]})`;
      }
 
-     function actualizarLabelQuitaSaldo() {
-       const moneda = document.getElementById('quita-moneda').value;
-       const label = document.getElementById('label-quita-monto');
-       const symbols = { PEN: 'S/', ARS: '$', USD: 'US$' };
-       label.textContent = `Monto (${symbols[moneda]})`;
-     }
+      function actualizarLabelQuitaSaldo() {
+        const moneda = document.getElementById('quita-moneda').value;
+        const label = document.getElementById('label-quita-monto');
+        const symbols = { PEN: 'S/', ARS: '$', USD: 'US$' };
+        label.textContent = `Monto (${symbols[moneda]})`;
+      }
+
+      let adminColaState = { cola: [], salas: [] };
+      let adminPickA = new Set();
+      let adminPickB = new Set();
+
+      function renderFlecha() {
+        const el = document.getElementById('admin-crear-msg');
+        if (!el) return;
+        const a = adminPickA.size;
+        const b = adminPickB.size;
+        const msg = [];
+        if (a > 0) msg.push(`Equipo A: ${a}/5`);
+        if (b > 0) msg.push(`Equipo B: ${b}/5`);
+        el.textContent = msg.length ? msg.join('  |  ') : 'Selecciona jugadores para armar la sala';
+      }
+
+      async function refrescarColaAdmin() {
+        try {
+          const res = await fetch('/api/cola-gratis/estado');
+          if (!res.ok) return;
+          const data = await res.json();
+          adminColaState = { cola: data.cola || [], salas: data.salas || [] };
+          renderAdminCola();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      async function limpiarSalasAdmin() {
+        try {
+          const res = await fetch('/api/cola-gratis/admin/limpiar-salas', { method: 'POST' });
+          const data = await res.json();
+          if (res.ok) alert(`Salas eliminadas: ${data.elimadas ?? 0}`);
+          refrescarColaAdmin();
+        } catch (e) {
+          alert('Error limpiando salas');
+        }
+      }
+
+      function togglePickA(steamID) {
+        if (adminPickA.has(steamID)) {
+          adminPickA.delete(steamID);
+        } else {
+          if (adminPickA.size >= 5) return;
+          adminPickA.add(steamID);
+        }
+        renderAdminCola();
+        renderFlecha();
+      }
+
+      function togglePickB(steamID) {
+        if (adminPickB.has(steamID)) {
+          adminPickB.delete(steamID);
+        } else {
+          if (adminPickB.size >= 5) return;
+          adminPickB.add(steamID);
+        }
+        renderAdminCola();
+        renderFlecha();
+      }
+
+      async function crearSalaVS() {
+        if (adminPickA.size < 1 || adminPickB.size < 1) {
+          return alert('Selecciona al menos 1 jugador en cada equipo');
+        }
+        if (adminPickA.size > 5 || adminPickB.size > 5) {
+          return alert('Máximo 5 jugadores por equipo');
+        }
+        try {
+          const res = await fetch('/api/cola-gratis/admin/crear-sala', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              teamA: Array.from(adminPickA),
+              teamB: Array.from(adminPickB)
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) return alert(data.error || 'No se pudo crear la sala');
+          adminPickA.clear();
+          adminPickB.clear();
+          renderFlecha();
+          refrescarColaAdmin();
+          alert('Sala creada. Revisa la lista de salas.');
+        } catch (e) {
+          alert('Error creando sala');
+        }
+      }
+
+      function renderAdminCola() {
+        const cola = adminColaState.cola || [];
+        const salas = adminColaState.salas || [];
+
+        document.getElementById('admin-cola-list').innerHTML = cola.length
+          ? cola.map(p => {
+              const selA = adminPickA.has(p.steamID);
+              const selB = adminPickB.has(p.steamID);
+              return `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);border-radius:10px;">
+                  <div style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#1a1a1a;border:1px solid rgba(255,255,255,0.18);flex-shrink:0;">
+                    ${p.avatar ? `<img src="${escapeHtml(p.avatar)}" style="width:100%;height:100%;object-fit:cover;" />` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#888888;font-size:11px;">${(p.username||'U').charAt(0)}</div>`}
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-weight:700;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.username)}</div>
+                    <div style="color:var(--text-muted);font-size:10px;font-family:monospace;">ID: ${p.steamID.slice(-8)}</div>
+                  </div>
+                  <div style="color:#888888;font-weight:800;font-size:12px;background:rgba(255,255,255,0.07);padding:4px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);">${p.mmr ?? 1000}</div>
+                  <div style="display:flex;gap:4px;">
+                    <button class="btn btn-small ${selA ? 'btn-approve' : ''}" onclick="togglePickA('${escapeHtml(p.steamID)}')" ${(adminPickA.size >= 5 && !selA) ? 'disabled' : ''}>Equipo A</button>
+                    <button class="btn btn-small ${selB ? 'btn-approve' : ''}" onclick="togglePickB('${escapeHtml(p.steamID)}')" ${(adminPickB.size >= 5 && !selB) ? 'disabled' : ''}>Equipo B</button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div style="color:var(--text-muted);text-align:center;padding:20px;">No hay jugadores en cola</div>';
+
+        document.getElementById('admin-salas-list').innerHTML = salas.length
+          ? salas.map(s => `
+              <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.18);border-radius:14px;padding:12px;">
+                <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;">
+                  <div>
+                    <div style="font-weight:900;color:#888888;font-size:12px;">Equipo A</div>
+                    ${(s.teamA || []).map(p => `<div style="color:#fff;font-size:12px;">${escapeHtml(p.username)} (${p.mmr})</div>`).join('')}
+                  </div>
+                  <div style="font-size:22px;font-weight:1000;color:#fff;">VS</div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:900;color:#666666;font-size:12px;">Equipo B</div>
+                    ${(s.teamB || []).map(p => `<div style="color:#fff;font-size:12px;">${escapeHtml(p.username)} (${p.mmr})</div>`).join('')}
+                  </div>
+                </div>
+                <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span style="background:rgba(25,113,194,0.2);border:1px solid rgba(25,113,194,0.6);color:#7fd9ff;padding:4px 10px;border-radius:8px;font-family:monospace;font-size:12px;font-weight:700;">${escapeHtml(s.codigoSala)}</span>
+                  <span style="background:rgba(47,158,68,0.2);border:1px solid rgba(47,158,68,0.6);color:#5cb85c;padding:4px 10px;border-radius:8px;font-family:monospace;font-size:12px;font-weight:700;">${escapeHtml(s.contraseñaSala)}</span>
+                  <span style="font-size:11px;color:var(--text-muted);">MMR prom: ${(s.mmrAvgA ?? 0).toFixed(1)} vs ${(s.mmrAvgB ?? 0).toFixed(1)}</span>
+        </div>
+            `).join('')
+          : '<div style="color:var(--text-muted);text-align:center;padding:20px;">No hay salas creadas</div>';
+      }
 
 const TASAS_CAMBIO = {
        PEN: 1,
@@ -1314,11 +1569,47 @@ const montoConvertido = convertirASoles(moneda, monto);
             alert(data.message + ' (equivalente a S/ ' + montoConvertido.toFixed(2) + ')');
             document.getElementById('monto-saldo').value = '';
             document.getElementById('user-steamid').value = '';
+            cargarHistorialSaldo();
           } else {
 alert('Error: ' + data.error);
           }
         } catch (err) {
           alert('Error: ' + err.message);
+        }
+      }
+
+      async function cargarHistorialSaldo() {
+        const symbols = { PEN: 'S/.', ARS: '$', USD: 'US$' };
+        try {
+          const res = await fetch('/api/admin/saldo-movimientos');
+          const body = document.getElementById('saldo-movimientos-body');
+          if (!res.ok) {
+            body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ff8c8c;">No autorizado o error cargando historial.</td></tr>';
+            return;
+          }
+          const movimientos = await res.json();
+          if (!movimientos.length) {
+            body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#a0a0a0;">No hay movimientos de saldo.</td></tr>';
+            return;
+          }
+          body.innerHTML = movimientos.map(m => {
+            const simbolo = symbols[m.moneda] || 'S/.';
+            const accion = m.tipo === 'quitado' ? 'Quitó saldo' : 'Agregó saldo';
+            const badgeClass = m.tipo === 'quitado' ? 'badge-rejected' : 'badge-approved';
+            return `
+              <tr>
+                <td>${escapeHtml(m.usuario_nombre || m.usuario_steamID || 'Usuario')}</td>
+                <td>${escapeHtml(m.admin_nombre || 'Sistema')}</td>
+                <td><span class="badge ${badgeClass}">${escapeHtml(accion)}</span></td>
+                <td>${escapeHtml(simbolo)} ${Number(m.monto || 0).toFixed(2)}</td>
+                <td>${escapeHtml(m.created_at || '')}</td>
+              </tr>
+            `;
+          }).join('');
+        } catch (err) {
+          const body = document.getElementById('saldo-movimientos-body');
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#ff8c8c;">Error cargando historial.</td></tr>';
+          console.error(err);
         }
       }
 
@@ -1422,6 +1713,7 @@ alert('Error: ' + data.error);
             document.getElementById('quita-msg').textContent = j.message || 'Saldo quitado';
             document.getElementById('quita-monto').value = '';
 document.getElementById('quita-steamid').value = '';
+            cargarHistorialSaldo();
           } else {
             document.getElementById('quita-msg').textContent = j.error || 'Error';
           }

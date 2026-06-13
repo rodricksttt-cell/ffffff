@@ -1,4 +1,4 @@
-# TODO — FEKA-SALAS (Matchmaking Mixta Liga)
+# TODO — MATCH-SALAS (Matchmaking Mixta Liga)
 
 - [ ] 1) Revisar/ajustar la estructura actual de `salas` en `server.js` para soportar cola, state del match, ready flags, equipos y timers.
 - [ ] 2) Implementar lógica: límite 20, ventana de 2 min, y fase de 15s cuando haya 10 LISTO.
